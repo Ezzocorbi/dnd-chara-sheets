@@ -1,8 +1,7 @@
 import { MongoClient } from 'mongodb';
-import { OAuth2Client } from 'google-auth-library';
+import { getSession } from './_auth.js';
 
 let cachedClient = null;
-const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 async function connectToDatabase() {
   if (cachedClient) return cachedClient;
@@ -12,60 +11,17 @@ async function connectToDatabase() {
   return client;
 }
 
-async function verifyGoogleToken(req) {
-  const authHeader = req.headers.authorization || '';
-  if (!authHeader.startsWith('Bearer ')) {
-    const err = new Error('Token Google mancante o non valido');
-    err.status = 401;
-    throw err;
-  }
-
-  const idToken = authHeader.slice(7);
-  const ticket = await googleClient.verifyIdToken({
-    idToken,
-    audience: process.env.GOOGLE_CLIENT_ID,
-  });
-
-  const payload = ticket.getPayload();
-  if (!payload || !payload.sub) {
-    const err = new Error('Token Google non valido');
-    err.status = 401;
-    throw err;
-  }
-
-  // Controllo whitelist opzionale (se ALLOWED_EMAILS è impostata su Vercel)
-  const allowed = (process.env.ALLOWED_EMAILS || '')
-    .split(',')
-    .map(e => e.trim().toLowerCase())
-    .filter(Boolean);
-
-  if (allowed.length > 0) {
-    if (!payload.email || !payload.email_verified) {
-      const err = new Error('Email Google non verificata o mancante');
-      err.status = 403;
-      throw err;
-    }
-    if (!allowed.includes(payload.email.toLowerCase())) {
-      const err = new Error('Utente non autorizzato');
-      err.status = 403;
-      throw err;
-    }
-  }
-
-  return {
-    userId: payload.sub,
-    email: payload.email || null,
-  };
-}
-
 export default async function handler(req, res) {
-  // 1. Verifica autenticazione prima di toccare MongoDB
-  let user;
-  try {
-    user = await verifyGoogleToken(req);
-  } catch (err) {
-    return res.status(err.status || 401).json({ error: err.message });
+  // 1. Verifica il cookie di sessione HttpOnly prima di toccare MongoDB
+  const session = await getSession(req);
+  if (!session || !session.sub) {
+    return res.status(401).json({ error: 'Non autenticato o sessione scaduta' });
   }
+
+  const user = {
+    userId: session.sub,
+    email: session.email || null,
+  };
 
   try {
     const client = await connectToDatabase();

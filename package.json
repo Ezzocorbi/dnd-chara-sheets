@@ -1,6 +1,7 @@
 {
   "dependencies": {
     "mongodb": "8.0.0",
-    "google-auth-library": "11.4.1"
+    "google-auth-library": "11.4.1",
+    "jose": "6.3.1"
   }
 }

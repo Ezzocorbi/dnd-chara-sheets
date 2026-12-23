@@ -1,32 +1,53 @@
 // cloud-sync.js
 window.CloudSync = {
-  _token: null,
+  _userEmail: null,
 
-  setToken(idToken) {
-    this._token = idToken || null;
+  // Chiamata dal callback di Google Identity Services: invia l'idToken al server
+  // che lo verifica e imposta il cookie HttpOnly da 30 giorni.
+  async login(idToken) {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ idToken }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || `Errore login HTTP ${res.status}`);
+    }
+
+    const json = await res.json();
+    this._userEmail = json.email || null;
+    return json; // { ok: true, email: "..." }
   },
 
-  clearToken() {
-    this._token = null;
+  // Cancella il cookie di sessione lato server
+  async logout() {
+    await fetch('/api/logout', {
+      method: 'POST',
+      credentials: 'include',
+    });
+    this._userEmail = null;
   },
 
+  // Mantiene compatibilità se il resto del codice controlla isAuthenticated()
   isAuthenticated() {
-    return Boolean(this._token);
+    return Boolean(this._userEmail);
   },
 
   async _request(method, body = null) {
-    if (!this._token) {
-      throw new Error('Effettua prima il login con Google');
-    }
-
     const res = await fetch('/api/sheet', {
       method,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${this._token}`
-      },
-      body: body ? JSON.stringify(body) : undefined
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include', // invia automaticamente il cookie HttpOnly
+      body: body ? JSON.stringify(body) : undefined,
     });
+
+    if (res.status === 401) {
+      this._userEmail = null;
+      throw new Error('Sessione scaduta o non autenticata. Effettua il login con Google.');
+    }
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
@@ -38,11 +59,11 @@ window.CloudSync = {
 
   async load() {
     const json = await this._request('GET');
-    return json.data; // Restituisce lo stesso identico oggetto JSON dell'import locale
+    return json.data;
   },
 
   async save(jsonData) {
     await this._request('POST', { data: jsonData });
     return true;
-  }
+  },
 };
