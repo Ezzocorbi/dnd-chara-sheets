@@ -2,7 +2,12 @@
 import { SignJWT, jwtVerify } from "jose";
 
 const COOKIE_NAME = "grimoire_session";
-const MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 giorni
+const DEFAULT_MAX_AGE = 60 * 60 * 24 * 30; // 30 giorni
+const parsedMaxAge = Number(process.env.SESSION_MAX_AGE_SECONDS);
+const MAX_AGE_SECONDS =
+  Number.isInteger(parsedMaxAge) && parsedMaxAge > 0
+    ? parsedMaxAge
+    : DEFAULT_MAX_AGE;
 
 function getSecret() {
   const secret = process.env.SESSION_SECRET;
