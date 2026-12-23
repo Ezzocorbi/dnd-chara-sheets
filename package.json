@@ -1,4 +1,5 @@
 {
+  "type": "module",
   "dependencies": {
     "mongodb": "8.0.0",
     "google-auth-library": "11.4.1",
