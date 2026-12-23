@@ -1734,6 +1734,7 @@ mark { background: color-mix(in srgb, var(--gold) 35%, transparent); color: inhe
 /*@file page/body.html*/
 </style>
 <script src="cloud-sync.js"></script> <!-- This script handles queries to MongoDB -->
+<script src="https://accounts.google.com/gsi/client" async defer></script> <!-- We use Google OAuth -->
 </head>
 <body>
 <header class="topbar">
@@ -1749,10 +1750,11 @@ mark { background: color-mix(in srgb, var(--gold) 35%, transparent); color: inhe
   </nav>
   <div class="settings-bar" role="toolbar" aria-label="Settings">
     <!-- Start of section with cloud saves controls -->
-    <span class="lbl">Cloud</span>
-    <input type="password" id="cloudPass" placeholder="Passphrase" style="width:120px" title="Passphrase per la sincronizzazione cloud">
-    <button class="btn sm" id="btnCloudLoad" type="button" title="Carica dal cloud">⇩ Sync</button>
-    <button class="btn sm primary" id="btnCloudSave" type="button" title="Salva sul cloud">⇧ Salva</button>
+    <div id="g_id_signin"></div>
+    <span id="googleUserEmail" class="lbl" style="display:none;"></span>
+    <button class="btn sm" id="btnCloudLoad" type="button" title="Carica dal cloud" disabled>⇩ Sync</button>
+    <button class="btn sm primary" id="btnCloudSave" type="button" title="Salva sul cloud" disabled>⇧ Salva</button>
+    <button class="btn sm ghost" id="btnGoogleLogout" type="button" style="display:none;">Esci</button>
     <!-- End of section with cloud saves controls -->
     <span class="lbl">Rules</span>
     <div class="seg" id="rulesSeg"><button data-v="2014" title="Fifth Edition (2014 Player's Handbook) — default for characters without their own edition">5e (2014)</button><button data-v="2024" title="Fifth Edition revised (2024 Player's Handbook) — default for characters without their own edition">5.5e (2024)</button></div>
@@ -66746,31 +66748,93 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 //@file page/tail.html
 
 /* ---------- Cloud Sync UI ---------- */
+/* ---------- Cloud Sync UI (Google Auth) ---------- */
 (function initCloudSync() {
-  const passInput = $("#cloudPass");
+  const GOOGLE_CLIENT_ID = "142404466994-jj4aal1nd7uclu72vdamu85duolegect.apps.googleusercontent.com";
+
+  const signinDiv = $("#g_id_signin");
+  const emailSpan = $("#googleUserEmail");
   const btnLoad = $("#btnCloudLoad");
   const btnSave = $("#btnCloudSave");
-  if (!passInput || !btnLoad || !btnSave) return;
+  const btnLogout = $("#btnGoogleLogout");
 
-  // Ripristina la passphrase salvata localmente (opzionale)
-  try {
-    const saved = localStorage.getItem("grimoire.cloudPass");
-    if (saved) passInput.value = saved;
-  } catch (e) {}
+  if (!signinDiv || !btnLoad || !btnSave || !btnLogout) return;
 
-  const getPass = () => {
-    const p = passInput.value.trim();
-    if (!p) { toast("Inserisci la passphrase cloud.", "warn"); passInput.focus(); return null; }
-    try { localStorage.setItem("grimoire.cloudPass", p); } catch (e) {}
-    return p;
-  };
+  function setLoggedInUI(email) {
+    signinDiv.style.display = "none";
+    if (emailSpan) {
+      emailSpan.textContent = email || "Connesso";
+      emailSpan.style.display = "inline";
+    }
+    btnLogout.style.display = "inline-block";
+    btnLoad.disabled = false;
+    btnSave.disabled = false;
+  }
+
+  function setLoggedOutUI() {
+    signinDiv.style.display = "inline-block";
+    if (emailSpan) {
+      emailSpan.textContent = "";
+      emailSpan.style.display = "none";
+    }
+    btnLogout.style.display = "none";
+    btnLoad.disabled = true;
+    btnSave.disabled = true;
+  }
+
+  function handleCredentialResponse(response) {
+    if (typeof CloudSync === "undefined") {
+      toast("cloud-sync.js non caricato.", "err");
+      return;
+    }
+
+    const idToken = response.credential;
+    CloudSync.setToken(idToken);
+
+    let email = "";
+    try {
+      const payload = JSON.parse(atob(idToken.split(".")[1]));
+      email = payload.email || "";
+    } catch (e) {}
+
+    setLoggedInUI(email);
+    toast("Accesso effettuato" + (email ? " come " + email : "") + ".", "ok");
+  }
+
+  function initGoogleButton() {
+    if (typeof google === "undefined" || !google.accounts || !google.accounts.id) {
+      setTimeout(initGoogleButton, 200);
+      return;
+    }
+
+    google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: handleCredentialResponse
+    });
+
+    google.accounts.id.renderButton(signinDiv, {
+      theme: "outline",
+      size: "small"
+    });
+  }
+
+  btnLogout.addEventListener("click", () => {
+    if (typeof CloudSync !== "undefined") CloudSync.clearToken();
+    if (typeof google !== "undefined" && google.accounts && google.accounts.id) {
+      google.accounts.id.disableAutoSelect();
+    }
+    setLoggedOutUI();
+    toast("Disconnesso dal cloud.", "info");
+  });
 
   btnLoad.addEventListener("click", async () => {
-    if (typeof CloudSync === "undefined") { toast("cloud-sync.js non caricato.", "err"); return; }
-    const pass = getPass(); if (!pass) return;
+    if (typeof CloudSync === "undefined" || !CloudSync.isAuthenticated()) {
+      toast("Effettua prima il login con Google.", "warn");
+      return;
+    }
     btnLoad.disabled = true;
     try {
-      const remoteData = await CloudSync.load(pass);
+      const remoteData = await CloudSync.load();
       if (remoteData) {
         Store.load(JSON.stringify(remoteData));
         Store.saveNow();
@@ -66778,7 +66842,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
         if (typeof App !== "undefined" && App.refreshAll) App.refreshAll();
         else location.reload();
       } else {
-        toast("Nessun dato trovato sul cloud per questa passphrase.", "info");
+        toast("Nessun dato trovato sul cloud per questo account.", "info");
       }
     } catch (e) {
       toast("Errore caricamento cloud: " + esc(e.message || e), "err");
@@ -66788,12 +66852,14 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   });
 
   btnSave.addEventListener("click", async () => {
-    if (typeof CloudSync === "undefined") { toast("cloud-sync.js non caricato.", "err"); return; }
-    const pass = getPass(); if (!pass) return;
+    if (typeof CloudSync === "undefined" || !CloudSync.isAuthenticated()) {
+      toast("Effettua prima il login con Google.", "warn");
+      return;
+    }
     btnSave.disabled = true;
     try {
       Store.saveNow();
-      await CloudSync.save(pass, Store.data);
+      await CloudSync.save(Store.data);
       toast("Dati salvati sul cloud.", "ok");
     } catch (e) {
       toast("Errore salvataggio cloud: " + esc(e.message || e), "err");
@@ -66801,6 +66867,11 @@ document.head.insertAdjacentHTML("beforeend", `<style>
       btnSave.disabled = false;
     }
   });
+
+  // Rimuove eventuale vecchia passphrase rimasta in localStorage
+  try { localStorage.removeItem("grimoire.cloudPass"); } catch (e) {}
+
+  initGoogleButton();
 })();
 </script>
 </body>
