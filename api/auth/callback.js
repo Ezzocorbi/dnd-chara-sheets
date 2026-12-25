@@ -2,6 +2,7 @@ import {
   COOKIE_NAME,
   buildRedirectUri,
   encrypt,
+  getSessionMaxAge,
   serializeCookie,
 } from '../_lib/crypto.js';
 
@@ -38,8 +39,7 @@ export default async function handler(req, res) {
     }
 
     const encryptedRt = await encrypt(data.refresh_token);
-    // Durata cookie: 6 mesi (in secondi)
-    const maxAge = 60 * 60 * 24 * 180;
+    const maxAge = getSessionMaxAge();
 
     res.setHeader(
       'Set-Cookie',

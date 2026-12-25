@@ -10,11 +10,18 @@ function getKey() {
   return crypto.createHash('sha256').update(secret).digest();
 }
 
+export function getSessionMaxAge() {
+  const parsed = Number.parseInt(process.env.SESSION_MAX_AGE_SECONDS, 10);
+  // Fallback: 30 giorni se la variabile non è impostata o non è valida
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 60 * 60 * 24 * 30;
+}
+
 export async function encrypt(refreshToken) {
+  const maxAge = getSessionMaxAge();
   return await new EncryptJWT({ rt: refreshToken })
     .setProtectedHeader({ alg: 'dir', enc: 'A256GCM' })
     .setIssuedAt()
-    .setExpirationTime('180d')
+    .setExpirationTime(`${maxAge}s`)
     .encrypt(getKey());
 }
 
