@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy – D&amp;D Character Sheets</title>
+  <style>
+    :root {
+      --bg: #121214;
+      --card: #1c1c21;
+      --text: #e6e6eb;
+      --muted: #a1a1aa;
+      --accent: #7c9cff;
+      --border: #2c2c34;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f6f7f9;
+        --card: #ffffff;
+        --text: #1c1c21;
+        --muted: #52525b;
+        --accent: #2563eb;
+        --border: #e4e4e7;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1rem;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2.25rem;
+    }
+    h1 { margin-top: 0; font-size: 1.75rem; }
+    h2 {
+      margin-top: 1.75rem;
+      font-size: 1.2rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.35rem;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .meta { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+    ul { padding-left: 1.25rem; }
+    li { margin-bottom: 0.4rem; }
+    .back { display: inline-block; margin-bottom: 1rem; font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="/">← Back to app</a>
+    <h1>Privacy Policy – D&amp;D Character Sheets</h1>
+    <p class="meta">Last updated: December 25, 2026</p>
+
+    <p>
+      This Privacy Policy explains how the web application
+      <strong>D&amp;D Character Sheets</strong> (available at
+      <code>https://dnd-character-sheets-alpha.vercel.app</code>) handles user
+      data when you use the Google Drive synchronization feature.
+    </p>
+
+    <h2>1. Data We Access and Store</h2>
+    <p>
+      The application uses a <em>local-first</em> and <em>BYO-Storage</em>
+      (Bring Your Own Storage) architecture. It does not operate a central
+      database, nor does it collect, track, or sell personal data.
+    </p>
+    <ul>
+      <li>
+        <strong>Character sheets and images:</strong> stored exclusively in your
+        browser (<code>localStorage</code>) and, when you explicitly click the
+        save button, in your personal Google Drive.
+      </li>
+      <li>
+        <strong>Google Drive permission (<code>drive.file</code>):</strong>
+        the application can only access, create, and modify the folder and files
+        created by the app itself (<code>DnD Character Sheets</code>). It cannot
+        read, list, or modify any other files in your Google Drive.
+      </li>
+      <li>
+        <strong>Session data (technical cookie):</strong> to keep your Google
+        authentication session active, the authentication backend hosted on
+        Vercel stores a secure technical cookie (<code>dnd_rt</code>,
+        <code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=Lax</code>)
+        containing your OAuth refresh token encrypted with JWE (AES-256-GCM).
+        The cookie has a maximum lifetime of 30 days and is not used for
+        tracking or profiling.
+      </li>
+    </ul>
+
+    <h2>2. How Data Is Used</h2>
+    <p>
+      Information obtained through Google OAuth and the Google Drive API is used
+      solely to:
+    </p>
+    <ul>
+      <li>authenticate you with your Google account;</li>
+      <li>securely refresh your short-lived <code>access_token</code> in the browser;</li>
+      <li>manually save and synchronize your character sheets with your personal Google Drive.</li>
+    </ul>
+    <p>
+      Data is not shared, sold, or transferred to third parties, except for the
+      technical requests required to communicate with the official Google APIs.
+    </p>
+
+    <h2>3. Google API Services User Data Policy Compliance</h2>
+    <p>
+      The app's use and transfer to any other app of information received from
+      Google APIs adheres to the
+      <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">
+        Google API Services User Data Policy</a>,
+      including the <strong>Limited Use</strong> requirements.
+    </p>
+
+    <h2>4. Revoking Access and Deleting Your Data</h2>
+    <p>You can revoke access and delete your data at any time by:</p>
+    <ul>
+      <li>clicking the <strong>Logout</strong> button in the app, which revokes the token and clears the session cookie;</li>
+      <li>revoking permissions from your <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Google Account permissions page</a>;</li>
+      <li>deleting the <code>DnD Character Sheets</code> folder directly from your Google Drive and clearing your browser's local storage.</li>
+    </ul>
+
+    <h2>5. Contact</h2>
+    <p>
+  If you have any questions about this Privacy Policy or how the app works,
+  you can open an issue on the
+  <a href="https://github.com/Ezzocorbi/dnd-chara-sheets/issues" target="_blank" rel="noopener noreferrer">GitHub repository</a>.
+</p>
+  </main>
+</body>
+</html>
