@@ -1733,8 +1733,7 @@ mark { background: color-mix(in srgb, var(--gold) 35%, transparent); color: inhe
 @media (max-width: 640px) { .act-sec:has(> table.fdc) { overflow-x: auto; } }
 /*@file page/body.html*/
 </style>
-<script src="cloud-sync.js"></script> <!-- This script handles queries to MongoDB -->
-<script src="https://accounts.google.com/gsi/client" async defer></script> <!-- We use Google OAuth -->
+<script src="drive-sync.js"></script> <!-- This script handles syncing to Google Drive -->
 </head>
 <body>
 <header class="topbar">
@@ -1749,13 +1748,13 @@ mark { background: color-mix(in srgb, var(--gold) 35%, transparent); color: inhe
     <button data-view="wiki">Wiki</button>
   </nav>
   <div class="settings-bar" role="toolbar" aria-label="Settings">
-    <!-- Start of section with cloud saves controls -->
-    <div id="g_id_signin"></div>
-    <span id="googleUserEmail" class="lbl" style="display:none;"></span>
-    <button class="btn sm" id="btnCloudLoad" type="button" title="Carica dal cloud" disabled>⇩ Sync</button>
-    <button class="btn sm primary" id="btnCloudSave" type="button" title="Salva sul cloud" disabled>⇧ Salva</button>
-    <button class="btn sm ghost" id="btnGoogleLogout" type="button" style="display:none;">Esci</button>
-    <!-- End of section with cloud saves controls -->
+<!-- Start of section with cloud saves controls -->
+  <button class="btn sm" id="btnGoogleLogin" type="button">Login with Google</button>
+  <span id="googleUserEmail" class="lbl" style="display:none;"></span>
+  <button class="btn sm" id="btnCloudLoad" type="button" title="Carica dal cloud" disabled>⇩ Sync</button>
+  <button class="btn sm primary" id="btnCloudSave" type="button" title="Salva sul cloud" disabled>⇧ Save</button>
+  <button class="btn sm ghost" id="btnGoogleLogout" type="button" style="display:none;">Logout</button>
+  <!-- End of section with cloud saves controls -->
     <span class="lbl">Rules</span>
     <div class="seg" id="rulesSeg"><button data-v="2014" title="Fifth Edition (2014 Player's Handbook) — default for characters without their own edition">5e (2014)</button><button data-v="2024" title="Fifth Edition revised (2024 Player's Handbook) — default for characters without their own edition">5.5e (2024)</button></div>
     <span class="lbl">Theme</span>
@@ -66747,20 +66746,18 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 </style>`);
 //@file page/tail.html
 
-/* ---------- Cloud Sync UI (Google Auth) ---------- */
+/* ---------- Cloud Sync UI (Google Drive Auth) ---------- */
 (function initCloudSync() {
-  const GOOGLE_CLIENT_ID = "142404466994-jj4aal1nd7uclu72vdamu85duolegect.apps.googleusercontent.com";
-
-  const signinDiv = $("#g_id_signin");
+  const btnLogin = $("#btnGoogleLogin");
   const emailSpan = $("#googleUserEmail");
   const btnLoad = $("#btnCloudLoad");
   const btnSave = $("#btnCloudSave");
   const btnLogout = $("#btnGoogleLogout");
 
-  if (!signinDiv || !btnLoad || !btnSave || !btnLogout) return;
+  if (!btnLogin || !btnLoad || !btnSave || !btnLogout) return;
 
   function setLoggedInUI(email) {
-    signinDiv.style.display = "none";
+    btnLogin.style.display = "none";
     if (emailSpan) {
       emailSpan.textContent = email || "Connesso";
       emailSpan.style.display = "inline";
@@ -66771,7 +66768,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   }
 
   function setLoggedOutUI() {
-    signinDiv.style.display = "inline-block";
+    btnLogin.style.display = "inline-block";
     if (emailSpan) {
       emailSpan.textContent = "";
       emailSpan.style.display = "none";
@@ -66781,67 +66778,34 @@ document.head.insertAdjacentHTML("beforeend", `<style>
     btnSave.disabled = true;
   }
 
-  async function handleCredentialResponse(response) {
-    if (typeof CloudSync === "undefined") {
-      toast("cloud-sync.js non caricato.", "err");
-      return;
-    }
-
-    try {
-      const res = await CloudSync.login(response.credential);
-      const email = res.email || "";
-      setLoggedInUI(email);
-      toast("Accesso effettuato" + (email ? " come " + email : "") + ".", "ok");
-    } catch (e) {
-      setLoggedOutUI();
-      toast("Errore accesso cloud: " + esc(e.message || e), "err");
-    }
-  }
-
-  function initGoogleButton() {
-    if (typeof google === "undefined" || !google.accounts || !google.accounts.id) {
-      setTimeout(initGoogleButton, 200);
-      return;
-    }
-
-    google.accounts.id.initialize({
-      client_id: GOOGLE_CLIENT_ID,
-      callback: handleCredentialResponse
-    });
-
-    google.accounts.id.renderButton(signinDiv, {
-      theme: "outline",
-      size: "small"
-    });
-  }
+  btnLogin.addEventListener("click", () => {
+    window.location.href = "/api/auth/login";
+  });
 
   btnLogout.addEventListener("click", async () => {
     try {
-      if (typeof CloudSync !== "undefined") await CloudSync.logout();
+      if (typeof DriveSync !== "undefined") await DriveSync.logout();
     } catch (e) {}
-    if (typeof google !== "undefined" && google.accounts && google.accounts.id) {
-      google.accounts.id.disableAutoSelect();
-    }
     setLoggedOutUI();
     toast("Disconnesso dal cloud.", "info");
   });
 
   btnLoad.addEventListener("click", async () => {
-    if (typeof CloudSync === "undefined") {
-      toast("cloud-sync.js non caricato.", "err");
+    if (typeof DriveSync === "undefined") {
+      toast("drive-sync.js non caricato.", "err");
       return;
     }
     btnLoad.disabled = true;
     try {
-      const remoteData = await CloudSync.load();
+      const remoteData = await DriveSync.load();
       if (remoteData) {
         Store.load(JSON.stringify(remoteData));
         Store.saveNow();
-        toast("Dati caricati dal cloud.", "ok");
+        toast("Dati caricati da Google Drive.", "ok");
         if (typeof App !== "undefined" && App.refreshAll) App.refreshAll();
         else location.reload();
       } else {
-        toast("Nessun dato trovato sul cloud per questo account.", "info");
+        toast("Nessun dato trovato su Google Drive per questo account.", "info");
       }
     } catch (e) {
       if (String(e.message || "").toLowerCase().includes("sessione")) {
@@ -66854,16 +66818,27 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   });
 
   btnSave.addEventListener("click", async () => {
-    if (typeof CloudSync === "undefined") {
-      toast("cloud-sync.js non caricato.", "err");
+    if (typeof DriveSync === "undefined") {
+      toast("drive-sync.js non caricato.", "err");
       return;
     }
     btnSave.disabled = true;
     try {
       Store.saveNow();
-      await CloudSync.save(Store.data);
-      toast("Dati salvati sul cloud.", "ok");
+      await DriveSync.save(Store.data);
+      toast("Dati salvati su Google Drive.", "ok");
     } catch (e) {
+      if (e.message === "CONFLICT") {
+        const overwrite = confirm(
+          "È stata trovata una versione più recente su Google Drive.\n\n" +
+          "Premi OK per sovrascrivere Drive con i tuoi dati locali, oppure Annulla e clicca '⇩ Sync' per scaricare la versione remota."
+        );
+        if (overwrite) {
+          await DriveSync.save(Store.data, { forceOverwrite: true });
+          toast("Dati sovrascritti su Google Drive.", "ok");
+        }
+        return;
+      }
       if (String(e.message || "").toLowerCase().includes("sessione")) {
         setLoggedOutUI();
       }
@@ -66876,15 +66851,14 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   // Rimuove eventuale vecchia passphrase rimasta in localStorage
   try { localStorage.removeItem("grimoire.cloudPass"); } catch (e) {}
 
-  fetch("/api/me", { credentials: "include" })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((me) => {
-      if (me) setLoggedInUI(me.email);
-      else setLoggedOutUI();
-    })
-    .catch(() => setLoggedOutUI());
-
-  initGoogleButton();
+  // Controlla se l'utente ha già una sessione valida
+  if (typeof DriveSync !== "undefined") {
+    DriveSync.getAccessToken()
+      .then(() => setLoggedInUI("Drive connesso"))
+      .catch(() => setLoggedOutUI());
+  } else {
+    setLoggedOutUI();
+  }
 })();
 </script>
 </body>
