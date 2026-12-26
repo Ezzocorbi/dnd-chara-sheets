@@ -66663,6 +66663,20 @@ const PdfX = {
     } catch (e) { console.error(e); toast(`Couldn't save the ${this.FMT[fmt][0]}: ${esc(e.message || String(e))}. 🖨 Print → “Save as PDF” works too.`, "err", 7000); }
     finally { busy.remove(); try { if (t0 && t0.remove) t0.remove(); } catch (e) { } }
   },
+  /** the sheets of characters as a file, without the print window: the pages of 🖨 Print (its last choices) */
+  async exportSheets(list, fmt = "pdf", paper = "A4", each = false) {
+    if (!list || !list.length) return;
+    const o = Object.assign(Print.opts(), { paper }); if (!o.sections || !o.sections.length) o.sections = ["main", "actions", "spells", "gear", "story"];
+    const groups = each ? list.map(c => [c]) : [list];
+    for (const g of groups) {
+      await Print.run(g, o, true);
+      const root = $("#printRoot");
+      for (let i = 0; i < 300 && !(root.querySelector(".pr-page") && root.querySelector("#prGo")); i++) await new Promise(r => setTimeout(r, 60));
+      await new Promise(r => setTimeout(r, 250));
+      await this.save(fmt, g, paper);
+      const x = root.querySelector("#prX"); if (x) x.click();
+    }
+  },
   segHtml(cur) { return `<div class="seg pdf59-fmt">${Object.entries(this.FMT).map(([k, [l]]) => `<button type="button" data-v="${k}" class="${k === cur ? "on" : ""}">${l}</button>`).join("")}</div>`; }
 };
 (() => {
@@ -66676,6 +66690,39 @@ const PdfX = {
         go.insertAdjacentHTML("beforebegin", `<span class="pdf59-b">${Object.entries(PdfX.FMT).map(([k, [l]]) => `<button type="button" class="btn" data-pdf59="${k}" title="Save these pages as ${l}">⬇ ${l}</button>`).join("")}</span>`);
         bar.querySelector(".pdf59-b").onclick = (e) => { const b = e.target.closest("[data-pdf59]"); if (b) PdfX.save(b.dataset.pdf59, list, (o && o.paper) || "A4"); };
       }
+    } catch (e) { console.warn(e); }
+    return out;
+  };
+  /* ⇩ Export: the sheet as a PDF (or PNG, HTML) too */
+  const _ex = IO.exportDialog.bind(IO);
+  IO.exportDialog = function (...a) {
+    const before = Modal.top(); const out = _ex(...a);
+    try {
+      const m = Modal.top(); if (!m || m === before) return out;
+      const radios = m.body.querySelectorAll("input[name=exHow]"); const last = radios[radios.length - 1]; if (!last) return out;
+      const f0 = Store.settings.printFmt59 || "pdf"; const p0 = Print.opts().paper || "A4";
+      last.closest("label").insertAdjacentHTML("afterend", `<label class="check"><input type="radio" name="exHow" value="sheet59"> <span><b>Character sheet as a file</b> — the pages of 🖨 Print (the pages and options chosen there last), to read, share or print anywhere.</span></label>
+        <div class="row pdf59-exrow" style="display:none;margin-left:26px;gap:10px;flex-wrap:wrap">${PdfX.segHtml(f0)}<div class="seg pdf59-paper">${["A4", "Letter"].map(x => `<button type="button" data-v="${x}" class="${x === p0 ? "on" : ""}">${x}</button>`).join("")}</div><label class="check small pdf59-each" style="display:none"><input type="checkbox" class="pdf59-each-c"> one file per character</label></div>`);
+      const row = m.body.querySelector(".pdf59-exrow"); const go = [...m.foot.querySelectorAll("button")].find(b => /^Export$/.test(b.textContent.trim()));
+      const sheet = () => (m.body.querySelector("input[name=exHow]:checked") || {}).value === "sheet59";
+      const fmt = () => (row.querySelector(".pdf59-fmt .on") || {}).dataset?.v || "pdf";
+      const picked = () => [...m.body.querySelectorAll(".ex-list input:checked")].map(i => Store.character(i.value)).filter(Boolean);
+      const sync = () => {
+        const on = sheet(); row.style.display = on ? "" : "none";
+        row.querySelector(".pdf59-each").style.display = picked().length > 1 ? "" : "none";
+        m.body.querySelectorAll("#exHb, #exTemp").forEach(x => { const l = x.closest("label"); if (l) l.style.opacity = on ? ".45" : ""; x.disabled = on; });
+        if (go) go.textContent = on ? `⬇ Save ${PdfX.FMT[fmt()][0]}` : "Export";
+      };
+      m.body.addEventListener("change", sync);
+      for (const sel of [".pdf59-fmt", ".pdf59-paper"]) { const seg = row.querySelector(sel); seg.onclick = (e) => { const b = e.target.closest("[data-v]"); if (!b) return; seg.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); if (sel === ".pdf59-fmt") { Store.settings.printFmt59 = b.dataset.v; Store.save(); } sync(); }; }
+      m.foot.addEventListener("click", (e) => {
+        if (!go || e.target.closest("button") !== go || !sheet()) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        const chars = picked(); if (!chars.length) { toast("Choose at least one character.", "warn"); return; }
+        const paper = (row.querySelector(".pdf59-paper .on") || {}).dataset?.v || "A4"; const each = chars.length > 1 && row.querySelector(".pdf59-each-c").checked;
+        m.close(); PdfX.exportSheets(chars, fmt(), paper, each);
+      }, true);
+      sync();
     } catch (e) { console.warn(e); }
     return out;
   };
@@ -71435,6 +71482,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .ich-opt { flex-direction:column; align-items:flex-start; text-align:left; }
 .ich-opt .ich-tip { display:block; font-size:.72rem; opacity:.75; font-weight:400; max-width:460px; white-space:normal; margin-top:2px; }
 </style>`);
+/* ==== [grimoire: v67] ==== */
 /* ==== [grimoire: web] ==== */
 //@file js/web/cloud-guard.js
 /* =========================================================================
