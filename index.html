@@ -66136,7 +66136,7 @@ const NL59 = {
     Modal.open({ title: `👊 Nonlethal damage — ${esc(ch.name)}`, body, buttons: btns });
   },
   /** the rules row (⚖ House rules, ⚙ Settings) */
-  sel(id) { const m = this.mode(); return `<select ${id ? `id="${id}"` : `data-sel="nonlethal"`} data-no-search><option value="pool" ${m === "pool" ? "selected" : ""}>Separate pool (variant, as in 3.5e / Pathfinder): its own bar; = hit points: Staggered, more: Unconscious</option><option value="ko" ${m === "ko" ? "selected" : ""}>Official 5e / 5.5e: knocked out instead of 0 hit points</option></select>`; }
+  sel(id) { const m = this.mode(); return `<select ${id ? `id="${id}"` : `data-sel="nonlethal"`} data-no-search style="max-width:100%;min-width:0"><option value="pool" ${m === "pool" ? "selected" : ""}>Separate pool (variant, as in 3.5e / Pathfinder): its own bar; = hit points: Staggered, more: Unconscious</option><option value="ko" ${m === "ko" ? "selected" : ""}>Official 5e / 5.5e: knocked out instead of 0 hit points</option></select>`; }
 };
 SheetActs["nl-tog"] = function () { this._nl59 = !this._nl59; this.render(); setTimeout(() => { const i = $("#svHpAmt"); if (i) i.focus(); }, 30); };
 SheetActs["nl-edit"] = function () { NL59.edit(this.ch); };
@@ -66227,7 +66227,7 @@ SheetActs["nl-edit"] = function () { NL59.edit(this.ch); };
       const out = _mount(...a);
       try {
         const box = document.querySelector("#view-homebrew .house-rules"); if (box && !box.querySelector("#hrNl59")) {
-          box.insertAdjacentHTML("beforeend", `<div class="row"><label class="row nowrap small"><span>👊 Nonlethal damage</span>${NL59.sel("hrNl59")}</label></div>`);
+          box.insertAdjacentHTML("beforeend", `<div class="row"><label class="row small" style="flex-wrap:wrap;min-width:0;max-width:100%"><span>👊 Nonlethal damage</span>${NL59.sel("hrNl59")}</label></div>`);
           box.querySelector("#hrNl59").onchange = (e) => { Store.settings.nonlethal = e.target.value; Store.save(); toast(e.target.value === "ko" ? "👊 Nonlethal damage: the official rule (knocked out instead of 0 hit points)." : "👊 Nonlethal damage: a separate pool, with its bar.", "ok", 3500); };
         }
       } catch (e) { console.warn(e); }
@@ -66822,6 +66822,8 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 @media (max-width: 640px) { .ri59 { top: auto; height: 62vh; left: 8px; right: 8px; width: auto; bottom: 8px; transform: translateY(calc(100% + 20px)); } .ri59.open { transform: none; } }
 
 /* ---- v59: saving the sheet as a file ---- */
+
+/* the sheet as a file (both apps) */
 .pdf59-row { gap: 8px; align-items: center; margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--line); }
 .pdf59-b { display: inline-flex; gap: 4px; }
 .pdf59-busy { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 10050; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.3); display: flex; gap: 8px; align-items: center; font: 600 .85rem var(--font-ui); }
@@ -71483,6 +71485,321 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .ich-opt .ich-tip { display:block; font-size:.72rem; opacity:.75; font-weight:400; max-width:460px; white-space:normal; margin-top:2px; }
 </style>`);
 /* ==== [grimoire: v67] ==== */
+//@file js/features/v67/token67.js
+/* =========================================================================
+   v67 — 🪙 the tokens of the monsters and of the key NPCs, as those of the
+   characters: the picture framed in the token (drag it, zoom it, the ring
+   and its thickness — or the colour of its copy), downloaded as a PNG.
+   · in the initiative: “🪙 Token…” in the menu of a monster's row (for that
+     one or all its copies — each keeps the ring of its colour); the row and
+     “⬇ Export the token” use it;
+   · a key NPC: “🪙 Token…” on its sheet and in the menu of its portrait; its
+     lists and its rows in the initiative use it.
+   · any stat block of a creature (📖 the stat block, the panel of the
+     initiative): ⬇ Token (PNG) and 🪙 Token… right there.
+   · the pictures of 5e.tools (a site that doesn't let its pictures be copied
+     into a PNG): taken from the mirror of its pictures on GitHub instead;
+     the desktop app lets every picture be copied.
+   ========================================================================= */
+const Tok67 = {
+  reg: new Map(), _n: 0,
+  /** a ring of a colour (the copies of a monster) */
+  ringOf(col) { return { label: "Its colour", c: [shadeHex(col, -0.55), col, shadeHex(col, 0.5)] }; },
+  cfgFor(c, col) { const k = Object.assign({ ring: col || "crimson", zoom: 1, x: 0, y: 0, width: 0.1 }, c && c.tokenCfg || {}); return k; },
+  /** the token editor of the characters, for anything with a name and a picture */
+  edit(subj, { color = "", onSave } = {}) {
+    const p = { name: subj.name, image: subj.image || "", tokenCfg: this.cfgFor(subj, color), classes: [] };
+    const img0 = p.image;
+    Token.open(p, async () => { try { await onSave({ cfg: clone(p.tokenCfg), token: p.token || "", image: p.image, changed: p.image !== img0 }); } catch (e) { console.warn(e); } });
+    try {
+      const m = Modal.top(); const rings = m && m.el.querySelector(".tok-rings");
+      if (rings && color) { const R0 = this.ringOf(color); rings.insertAdjacentHTML("afterbegin", `<button type="button" class="tok-ring ${p.tokenCfg.ring === color ? "on" : ""}" data-ring="${esc(color)}" title="The colour of its copy" style="background:linear-gradient(135deg, ${R0.c[2]}, ${R0.c[1]} 45%, ${R0.c[0]})"></button>`); }
+      if (m) { const hint = m.el.querySelector(".tok-ctl p.muted"); if (hint) hint.textContent = "The token is used in the initiative and in its export. Drag the picture to move it, the wheel to zoom."; }
+    } catch (e) { console.warn(e); }
+  },
+  async png(subj, cfg) { return Token.dataUrl({ name: subj.name, image: subj.image || "", classes: [] }, cfg, 512, "image/png"); },
+  /* ---------- the initiative ---------- */
+  combatant(id) {
+    const T = Tracker; const c = T.get(id); if (!c) return;
+    const npc = c.npcId && typeof NPCs !== "undefined" ? NPCs.get(c.npcId) : null;
+    if (npc) return this.npc(npc);
+    const col = QT34.ringCol(c); let asked = null;
+    this.edit({ name: c.name, image: T.imageOf(c), tokenCfg: c.tokenCfg }, { color: col, onSave: async (r) => {
+      c.tokenCfg = r.cfg; c.token = r.token; if (r.changed) c.img = r.image;
+      const copies = T.enc.combatants.filter(x => x.kind === "monster" && x.id !== c.id && x.mKey === c.mKey && !x.removedAt);
+      if (copies.length) {
+        const all = asked != null ? asked : asked = await new Promise(res => { let done = false; Modal.open({ title: `🪙 ${esc(c.name)}`, body: h(`<p>The same framing for the other ${copies.length} cop${copies.length > 1 ? "ies" : "y"} (${esc(copies.map(x => x.name).join(", "))})? Each keeps the ring of its colour.</p>`), onClose: () => { if (!done) res(false); }, buttons: [{ label: "Only " + esc(c.name), onClick: () => { done = true; res(false); } }, { label: `All ${copies.length + 1}`, kind: "primary", onClick: () => { done = true; res(true); } }] }); });
+        if (all) for (const x of copies) {
+          const cfg = Object.assign({}, r.cfg); const xc = QT34.ringCol(x); if (/^#/.test(r.cfg.ring) && xc) cfg.ring = xc;
+          x.tokenCfg = cfg; if (r.changed) x.img = r.image;
+          try { x.token = await Token.dataUrl({ name: x.name, image: T.imageOf(x), classes: [] }, cfg, 256); } catch (e) { x.token = ""; }
+        }
+      }
+      if (!c.token && T.imageOf(c)) toast("🪙 The picture's site doesn't let it be copied: the framing is kept for the export; upload the picture as a file to see it in the row too.", "info", 4500);
+      T.commit(); try { T.rows.forEach(el => el.remove()); T.rows.clear(); T.render(); } catch (e) { }
+    } });
+  },
+  /* ---------- any creature's stat block ---------- */
+  keyOf(d) { return d ? lc(`${d.name}|${d.source || ""}`) : ""; },
+  monCfg(d) { const S = Store.settings.monTok67 || {}; return S[this.keyOf(d)] || null; },
+  subjOf(d) { return { name: d.name, image: MonsterUtil.imageUrl(d) || "", tokenCfg: this.monCfg(d) }; },
+  async downloadMon(d, cfg = null) {
+    const s = this.subjOf(d); const k = cfg || s.tokenCfg || { ring: "crimson", zoom: 1, x: 0, y: 0, width: 0.1 };
+    const file = `${Token.slug(d.name)}-token`;
+    try { const url = await this.png(s, k); const a = document.createElement("a"); a.href = url; a.download = file + ".png"; document.body.appendChild(a); a.click(); a.remove(); toast(`⬇ The token of <b>${esc(d.name)}</b> (PNG).`, "ok", 2500); }
+    catch (e) { console.warn(e); toast(`The picture of <b>${esc(d.name)}</b> couldn't be read here: upload a picture to its token (🪙 Token…).`, "warn", 4500); }
+  },
+  editMon(d) {
+    this.edit(this.subjOf(d), { onSave: async (r) => { const S = Store.settings.monTok67 = Object.assign({}, Store.settings.monTok67); S[this.keyOf(d)] = r.cfg; const ks = Object.keys(S); if (ks.length > 200) delete S[ks[0]]; Store.save(); toast(`🪙 The token of <b>${esc(d.name)}</b>: kept for its next exports.`, "ok", 2500); } });
+  },
+  /** other addresses of a picture that can be copied into a PNG */
+  alts(src) {
+    const out = []; const M = "https://raw.githubusercontent.com/5etools-mirror-3/5etools-img/main/";
+    if (/^https:\/\/(?:www\.)?5e\.tools\/img\//i.test(src)) out.push(src.replace(/^https:\/\/(?:www\.)?5e\.tools\/img\//i, M));
+    out.push(src + (src.includes("?") ? "&" : "?") + "png67=1");
+    return out;
+  },
+  tokOf(c) { if (!c) return ""; if (c.token) return c.token; const npc = c.npcId && typeof NPCs !== "undefined" ? NPCs.get(c.npcId) : null; return npc && npc.token ? npc.token : ""; },
+  /* ---------- the key NPCs ---------- */
+  npc(npc) {
+    const img = npc.image || (typeof NpcImg !== "undefined" ? NpcImg.creatureImg(npc) : "");
+    const col = typeof NPCs !== "undefined" && NPCs.ATT ? (NPCs.ATT[npc.attitude] || NPCs.ATT.unknown || [])[1] : "";
+    this.edit({ name: npc.name, image: img, tokenCfg: npc.tokenCfg }, { color: col || "", onSave: async (r) => {
+      npc.tokenCfg = r.cfg; npc.token = r.token; npc.updated = Date.now();
+      if (r.changed && typeof NpcImg !== "undefined") NpcImg.set(npc, r.image); else Store.save();
+      for (const camp of Store.campaigns) for (const c of toArr((camp.encounter || {}).combatants)) if (c.npcId === npc.id) { delete c.token; c.tokenCfg = clone(r.cfg); }
+      try { NPCs.refresh(); } catch (e) { }
+      for (const md of document.querySelectorAll(".npc-modal")) if (md._npc59 === npc.id) { const t = md.querySelector(".npc-tok"); if (t) t.innerHTML = NPCs.tok(npc); }
+      try { Tracker.rows.forEach(el => el.remove()); Tracker.rows.clear(); Tracker.render(); } catch (e) { }
+      if (!r.token && img) toast("🪙 The picture's site doesn't let it be copied as a PNG: upload the picture as a file.", "info", 4000);
+    } });
+  }
+};
+
+(() => {
+  /* the pictures that can't be copied into a PNG: another address, or fetched */
+  const _li = Token.loadImg.bind(Token);
+  Token.loadImg = function (src) {
+    const p = _li(src); if (!/^https?:/i.test(String(src || ""))) return p;
+    return p.catch(async (err) => {
+      this._imgCache.delete(src);
+      for (const alt of Tok67.alts(src)) { try { const im = await _li(alt); this._imgCache.set(src, Promise.resolve(im)); return im; } catch (e) { this._imgCache.delete(alt); } }
+      try { const r = await fetch(src, { mode: "cors" }); if (r.ok) { const u = URL.createObjectURL(await r.blob()); const im = await _li(u); this._imgCache.set(src, Promise.resolve(im)); return im; } } catch (e) { }
+      throw err;
+    });
+  };
+  /* ⬇ Token and 🪙 Token… on every stat block of a creature (by its picture) */
+  const _rmon = R.monster.bind(R);
+  R.monster = function (m, o = {}, ...a) {
+    const out = _rmon(m, o, ...a);
+    try {
+      if (!m || !m.name || (o && o.image === false)) return out;
+      const id = "t" + (++Tok67._n); Tok67.reg.set(id, m); if (Tok67.reg.size > 300) Tok67.reg.delete(Tok67.reg.keys().next().value);
+      const btns = `<span class="tok67-mini" data-t67id="${id}"><button type="button" class="btn xs" data-t67m="dl" title="Its token as a PNG">⬇ Token PNG</button><button type="button" class="btn xs ghost" data-t67m="ed" title="Frame its picture in the token, the ring — then download it">🪙 Frame…</button></span>`;
+      const i = out.indexOf('<span class="sb-src">'); if (i < 0) return out;
+      const j = out.indexOf("</span>", i); return j < 0 ? out : out.slice(0, j + 7) + btns + out.slice(j + 7);
+    } catch (e) { console.warn(e); return out; }
+  };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-t67m]"); if (!b) return; e.preventDefault(); e.stopPropagation();
+    const box = b.closest("[data-t67id]"); const m = box && Tok67.reg.get(box.dataset.t67id); if (!m) return;
+    // the panel of the initiative: that creature (the ring of its copy, its framing)
+    if (b.closest("#detailPanel") && typeof Tracker !== "undefined" && typeof QT34 !== "undefined") { const c = Tracker.get(Tracker.selectedId); if (c && c.kind === "monster") { if (b.dataset.t67m === "dl") QT34.exportTok(c); else Tok67.combatant(c.id); return; } }
+    if (b.dataset.t67m === "dl") Tok67.downloadMon(m); else Tok67.editMon(m);
+  }, true);
+  /* a ring of any colour */
+  const _draw = Token.draw.bind(Token);
+  Token.draw = async function (ch, cfg = this.cfg(ch), ...a) {
+    const k = cfg && cfg.ring; const tmp = k && /^#/.test(k) && !TOKEN_RINGS[k];
+    if (tmp) TOKEN_RINGS[k] = Tok67.ringOf(k);
+    try { return await _draw(ch, cfg, ...a); } finally { if (tmp) delete TOKEN_RINGS[k]; }
+  };
+  const _dl = Token.download.bind(Token);
+  Token.download = async function (ch, ...a) { try { return await _dl(ch, ...a); } catch (e) { console.warn(e); toast("The picture's site doesn't let it be saved as a PNG: upload the picture as a file.", "warn", 4000); } };
+  /* the initiative */
+  if (typeof IS_DM !== "undefined" && IS_DM && typeof Tracker !== "undefined" && typeof QT34 !== "undefined") {
+    const _orm = Tracker.openRowMenu.bind(Tracker);
+    Tracker.openRowMenu = function (id, anchor, ...r) {
+      const c = this.get(id); if (!c || c.kind !== "monster") return _orm(id, anchor, ...r);
+      const _po = Popmenu.open;
+      Popmenu.open = function (a, items, ...x) { Popmenu.open = _po; try { const i = items.findIndex(y => /Token image/.test(y[0])); items.splice(i >= 0 ? i + 1 : items.length, 0, ["🪙 Token… (frame, ring, PNG)", () => Tok67.combatant(id)]); } catch (e) { } return _po.call(Popmenu, a, items, ...x); };
+      try { return _orm(id, anchor, ...r); } finally { Popmenu.open = _po; }
+    };
+    const _ur = Tracker.updateRow.bind(Tracker);
+    Tracker.updateRow = function (el, c, ...a) {
+      const out = _ur(el, c, ...a);
+      try { const t = Tok67.tokOf(c); const av = el.querySelector(".cmb-avatar"); if (av) { const im = av.querySelector("img"); if (t && im) { if (im.getAttribute("src") !== t) im.setAttribute("src", t); av.classList.add("tok67"); } else av.classList.remove("tok67"); } } catch (e) { }
+      return out;
+    };
+    if (typeof QT34 !== "undefined") {
+      const _ex = QT34.exportTok.bind(QT34);
+      QT34.exportTok = async function (c, quiet = false, ...a) {
+        const npc = c && c.npcId && typeof NPCs !== "undefined" ? NPCs.get(c.npcId) : null;
+        const cfg = (c && c.tokenCfg) || (npc && npc.tokenCfg); if (!cfg) return _ex(c, quiet, ...a);
+        try {
+          const url = await Tok67.png({ name: c.name, image: Tracker.imageOf(c) || (npc && npc.image) || "" }, cfg);
+          const l = document.createElement("a"); l.href = url; l.download = `${Token.slug(c.name)}-token.png`; document.body.appendChild(l); l.click(); l.remove();
+          if (!quiet) toast(`⬇ The token of <b>${esc(c.name)}</b> (PNG).`, "ok", 2500);
+        } catch (e) { return _ex(c, quiet, ...a); }
+      };
+    }
+  }
+  /* the key NPCs */
+  if (typeof IS_DM !== "undefined" && IS_DM && typeof NPCs !== "undefined") {
+    const _tok = NPCs.tok.bind(NPCs);
+    NPCs.tok = function (npc, cls = "", ...a) { if (npc && npc.token) return `<img class="npc-img tok67 ${cls}" src="${esc(npc.token)}" alt="${esc(npc.name)}">`; return _tok(npc, cls, ...a); };
+    const _open = NPCs.open.bind(NPCs);
+    NPCs.open = function (npc, ...a) {
+      const before = Modal.top(); const out = _open(npc, ...a);
+      try { const m = Modal.top(); if (m && m !== before && npc) { const acts = m.el.querySelector(".npc-acts"); if (acts && !acts.querySelector("[data-t67]")) { acts.insertAdjacentHTML("beforeend", `<button type="button" class="btn sm ghost" data-t67="1" title="Frame the picture in the token, its ring, and download it as a PNG">🪙 Token</button>`); acts.querySelector("[data-t67]").onclick = (e) => { e.preventDefault(); e.stopPropagation(); Tok67.npc(npc); }; } } } catch (e) { console.warn(e); }
+      return out;
+    };
+    if (typeof NpcImg !== "undefined") {
+      const _menu = NpcImg.menu.bind(NpcImg);
+      NpcImg.menu = function (anchor, npc, ...a) {
+        const _po = Popmenu.open;
+        Popmenu.open = function (an, items, ...x) { Popmenu.open = _po; try { items.push(["🪙 The token… (frame, ring, PNG)", () => Tok67.npc(npc)]); } catch (e) { } return _po.call(Popmenu, an, items, ...x); };
+        try { return _menu(anchor, npc, ...a); } finally { Popmenu.open = _po; }
+      };
+      const _set = NpcImg.set.bind(NpcImg);
+      NpcImg.set = function (npc, url, ...a) {
+        const out = _set(npc, url, ...a);
+        try { if (npc && npc.tokenCfg) { if (!url) { npc.token = ""; } else Token.dataUrl({ name: npc.name, image: url, classes: [] }, npc.tokenCfg, 256).then(t => { npc.token = t; Store.save(); try { NPCs.refresh(); } catch (e) { } }).catch(() => { npc.token = ""; }); } } catch (e) { }
+        return out;
+      };
+    }
+  }
+})();
+//@style js/features/v67/tok.css
+document.head.insertAdjacentHTML("beforeend", `<style>
+/* v67 — ⬇ the token on the stat blocks */
+.tok67-mini { display:inline-flex; gap:3px; margin-top:3px; }
+.tok67-mini .btn.xs { padding:1px 6px; font-size:.72rem; }
+@media print { .tok67-mini { display:none !important; } }
+.pr-page .tok67-mini, .print-root .tok67-mini { display:none !important; }
+</style>`);
+/* ==== [grimoire: v68] ==== */
+//@file js/features/v68/ts68.js
+/* =========================================================================
+   v68 — True Strike (2024): an attack with the weapon of the casting.
+   · casting it always asks the weapon (one you're proficient with — or
+     anyway, if you say so) and the damage: the weapon's own type or Radiant;
+   · the attack is the weapon's, with every bonus a weapon attack gets (its
+     magic, an enchanted weapon's extra dice, fighting styles, features…),
+     but the attack and the damage use the spellcasting ability instead of
+     Strength or Dexterity (so no Rage bonus: that one wants Strength);
+   · from level 5 the extra Radiant damage of the cantrip (1d6, 2d6 at 11,
+     3d6 at 17) is added to the hit;
+   · it is a Magic action (a spell), not the Attack action.
+   The True Strike of 2014 (advantage on the next attack) doesn't change.
+   ========================================================================= */
+const TS68 = {
+  ctx: null, mute: 0,
+  is(s) { return !!s && lc(s.name) === "true strike" && !!s.source && ED.is2024Source(s.source); },
+  weapons(ch) { return toArr(ch.inventory).filter(e => e && Inv.isWeapon(e) && Inv.code(e) !== "A" && !/^(A|AF)$/.test(String((e.snap || {}).type || "").split("|")[0])); },
+  extra(ch, s) { const lv = Chars.totalLevel(ch); const d = TS68._dmg ? TS68._dmg(s, 0, lv) : ""; return /^\d+d\d+$/.test(String(d || "").trim()) ? `${d} radiant` : ""; },
+  /** the attack as True Strike makes it */
+  attack(S, w, ab, type, extra) {
+    const c0 = this.ctx; this.ctx = { ch: S.ch, wid: w.id, ab, type, extra, name: w.name, until: Date.now() + 5000 };
+    try { return Inv.attack(S.ch, w, S.profs); } finally { this.ctx = c0; }
+  },
+  prof(S, w) { try { const a = Inv.attack(S.ch, w, S.profs); return a.prof !== false; } catch (e) { return true; } },
+  /** after the spell: the attack (and its damage, when it hits) */
+  /** a reason the weapon can't make the attack now (no ammunition…), or "" */
+  why(ch, w) { try { return typeof Ammo21 !== "undefined" && Ammo21.why ? (Ammo21.why(ch, w) || "") : ""; } catch (e) { return ""; } },
+  go(S, w, ab, type, extra, force) {
+    this.ctx = { ch: S.ch, wid: w.id, ab, type, extra, name: w.name, until: Date.now() + 120000 };
+    clearTimeout(this._t); this._t = setTimeout(() => { this.ctx = null; }, 120000);
+    const b = document.createElement("button"); b.dataset.w = w.id; b.dataset.ts68 = "1"; b.dataset.how = "free";
+    const A21 = typeof Ammo21 !== "undefined" ? Ammo21 : null; const g0 = A21 ? A21._go : false;
+    if (force && A21) A21._go = true;
+    try { SheetActs.atk.call(S, b, null); } catch (e) { console.warn(e); this.ctx = null; } finally { if (force && A21) A21._go = g0; }
+    if (force) S.changed();
+  },
+  done() { const c = this.ctx; if (!c) return; clearTimeout(this._t); this._t = setTimeout(() => { if (this.ctx === c) this.ctx = null; }, 1500); }
+};
+
+(() => {
+  /* the spell's own damage isn't rolled by itself: it goes on the weapon's hit */
+  TS68._dmg = SpellInfo.damage.bind(SpellInfo);
+  SpellInfo.damage = function (s, ...a) { if (TS68.is(s)) return ""; return TS68._dmg(s, ...a); };
+  /* the weapon with True Strike: the spellcasting ability, the type chosen, the cantrip's dice */
+  const _ia = Inv.attack.bind(Inv);
+  Inv.attack = function (ch, e, ...a) {
+    const c = TS68.ctx;
+    if (!c || TS68.mute || !e || e.id !== c.wid || ch !== c.ch || Date.now() > c.until) return _ia(ch, e, ...a);
+    const own = Object.prototype.hasOwnProperty.call(e, "atkAbil"); const prev = e.atkAbil; e.atkAbil = c.ab;
+    let r; try { r = _ia(ch, e, ...a); } finally { if (own) e.atkAbil = prev; else delete e.atkAbil; }
+    try {
+      r = Object.assign({}, r, { ts68: true });
+      if (c.type === "radiant") r.type = "radiant";
+      if (c.extra) r.extra = (r.extra ? r.extra + " + " : "") + c.extra;
+    } catch (x) { console.warn(x); }
+    return r;
+  };
+  /* the sheet and the stat block are drawn as they are (not True Strike's numbers) */
+  for (const [O, k] of [[SheetView, "render"], [typeof StatBlock !== "undefined" ? StatBlock : null, "html"]]) {
+    if (!O || !O[k]) continue; const f = O[k].bind(O);
+    O[k] = function (...a) { TS68.mute++; try { return f(...a); } finally { TS68.mute--; } };
+  }
+  /* another attack: True Strike's is over */
+  const _atk = SheetActs.atk;
+  SheetActs.atk = function (b, ...a) { if (!(b && b.dataset && b.dataset.ts68)) TS68.ctx = null; return _atk.call(this, b, ...a); };
+  /* the rolls say what they are */
+  const lab = (o) => { const c = TS68.ctx; if (c && o && typeof o.label === "string" && o.label.startsWith(c.name) && !/True Strike/.test(o.label)) return Object.assign({}, o, { label: `🎯 True Strike — ${o.label}${c.type === "radiant" ? " (radiant)" : ""}` }); return o; };
+  const _d20 = Rolls.d20.bind(Rolls); Rolls.d20 = function (o, ...a) { return _d20(lab(o), ...a); };
+  const _dm = Rolls.damage.bind(Rolls); Rolls.damage = function (o, ...a) { const c = TS68.ctx; const o2 = lab(o); const out = _dm(o2, ...a); if (c && o2 !== o) TS68.done(); return out; };
+  /* casting it: the weapon and the damage */
+  const _cast = SheetActs.cast;
+  SheetActs.cast = function (b, ...a) {
+    const S = this; const V = this.vm(); const name = b && b.dataset && b.dataset.s;
+    let s = null; try { s = spellByName(V, name); } catch (e) { }
+    if (!TS68.is(s)) return _cast.call(this, b, ...a);
+    const before = Modal.top(); const out = _cast.call(this, b, ...a);
+    try {
+      const m = Modal.top(); if (!m || m === before) return out;
+      const ch = this.ch; const W = TS68.weapons(ch); const ab = SheetView.castAbility(V, s.name); const extra = TS68.extra(ch, s);
+      const last = ch.ts68 || {};
+      const eq = (e) => !!(e.equipped || e.held || e.wield);
+      const sorted = W.slice().sort((x, y) => (eq(y) - eq(x)));
+      let cur = sorted.find(e => e.id === last.w) || sorted.find(eq) || sorted[0] || null; let type = last.t === "radiant" ? "radiant" : "weapon";
+      const box = h(`<div class="ts68 col"><div class="field-label">🗡 The weapon of the casting <span class="muted small">— one with which you're proficient</span></div><div class="ts68-ws"></div>
+        <div class="field-label">Its damage</div><div class="seg ts68-t"></div><div class="small ts68-prev"></div></div>`);
+      const fx = m.body.querySelector("#csFx"); if (fx) { fx.style.display = "none"; fx.insertAdjacentElement("beforebegin", box); } else m.body.prepend(box);
+      const draw = () => {
+        box.querySelector(".ts68-ws").innerHTML = W.length ? sorted.map(e => { const p = TS68.prof(S, e); return `<label class="check ts68-w"><input type="radio" name="ts68w" value="${esc(e.id)}" ${cur && cur.id === e.id ? "checked" : ""}> <span><b>${esc(e.name)}</b>${eq(e) ? ` <span class="badge">in hand</span>` : ""}${p ? "" : ` <span class="badge warn" title="Not proficient: the spell wants a weapon with which you have proficiency">not proficient</span>`}${TS68.why(ch, e) ? ` <span class="badge warn" title="${esc(TS68.why(ch, e))}">${esc(/ammunition/i.test(TS68.why(ch, e)) ? "no ammunition" : "can't attack")}</span>` : ""}</span></label>`; }).join("") : `<div class="notice warn small">You have no weapon: True Strike is cast with a weapon with which you have proficiency (worth 1+ CP). Add one to your inventory.</div>`;
+        if (!cur) { box.querySelector(".ts68-t").innerHTML = ""; box.querySelector(".ts68-prev").innerHTML = ""; return; }
+        const a0 = Inv.attack(ch, cur, S.profs); const wt = a0.type || "the weapon's";
+        box.querySelector(".ts68-t").innerHTML = `<button type="button" data-v="weapon" class="${type === "weapon" ? "on" : ""}">${esc(capFirst(wt))} <span class="muted">(the weapon's)</span></button><button type="button" data-v="radiant" class="${type === "radiant" ? "on" : ""}">✨ Radiant</button>`;
+        const A = TS68.attack(S, cur, ab, type, extra);
+        const ex = String(A.extra || "").trim();
+        box.querySelector(".ts68-prev").innerHTML = `<b>Attack</b> ${signed(A.atk)} (${ABIL_NAMES[ab] || ab.toUpperCase()} instead of ${esc(a0.ability || "STR/DEX")}) · <b>Hit</b> ${esc(A.dmg || "—")} ${esc(type === "radiant" ? "radiant" : A.type)}${ex ? ` + ${esc(ex)}` : ""}${A.dmg2 ? ` <span class="muted">(two hands: ${esc(A.dmg2)})</span>` : ""}<div class="muted tiny">Every bonus of the weapon (its magic, its extra dice, styles and features) — with your spellcasting ability for the attack and the damage.</div>`;
+      };
+      box.addEventListener("change", (e) => { if (e.target.name === "ts68w") { cur = W.find(x => x.id === e.target.value) || cur; draw(); } });
+      box.addEventListener("click", (e) => { const t = e.target.closest(".ts68-t [data-v]"); if (!t) return; type = t.dataset.v; draw(); });
+      draw();
+      let forced = false, forcedW = false;
+      m.foot.addEventListener("click", (e) => {
+        const btn = e.target.closest("button"); if (!btn || btn.classList.contains("ghost") || !/^(Use|Cast)$/.test(btn.textContent.trim())) return;
+        if (!cur) { e.preventDefault(); e.stopImmediatePropagation(); toast("Choose the weapon of the casting (you have none: add one to the inventory).", "warn"); return; }
+        if (!forced && !TS68.prof(S, cur)) { e.preventDefault(); e.stopImmediatePropagation(); Modal.confirm(`You aren't proficient with <b>${esc(cur.name)}</b>: True Strike wants a weapon with which you have proficiency. Cast it with it anyway?`, { title: "🎯 True Strike", ok: "Anyway" }).then(ok => { if (ok) { forced = true; btn.click(); } }); return; }
+        const why = TS68.why(ch, cur);
+        if (why && !forcedW) { e.preventDefault(); e.stopImmediatePropagation(); Modal.confirm(`${esc(why)}<br><span class="muted small">Cast True Strike with <b>${esc(cur.name)}</b> anyway (the attack is rolled as it is)?</span>`, { title: "🎯 True Strike", ok: "Anyway" }).then(ok => { if (ok) { forcedW = true; btn.click(); } }); return; }
+        const w = cur, t = type, force = !!why; ch.ts68 = { w: w.id, t };
+        const _run = FxApply.run; FxApply.run = () => { }; setTimeout(() => { FxApply.run = _run; }, 0);
+        setTimeout(() => TS68.go(S, w, ab, t, extra, force), 80);
+      }, true);
+    } catch (e) { console.warn(e); }
+    return out;
+  };
+})();
+//@style js/features/v68/style.css
+document.head.insertAdjacentHTML("beforeend", `<style>
+/* v68 — True Strike (2024): the weapon of the casting */
+.ts68 { gap:6px; border:1px solid var(--line, #e2d8c4); border-radius:8px; padding:8px 10px; margin:4px 0; }
+.ts68-ws { display:flex; flex-direction:column; gap:3px; max-height:180px; overflow:auto; }
+.ts68-prev { margin-top:2px; }
+</style>`);
 /* ==== [grimoire: web] ==== */
 //@file js/web/cloud-guard.js
 /* =========================================================================
