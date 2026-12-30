@@ -70821,14 +70821,21 @@ const MP = {
   },
   async build(S, name) {
     await this.load();
-    const conv = (r) => { const x = this.itemFor(r, this.price(r).needsBase ? this.mixBase : undefined); let o = null; if (x) { try { o = HBFrom.item(x); } catch (e) { console.warn(e); } } return { x, o: o || this.blankRec(r) }; };
+    const conv = (r) => {
+      const x = this.itemFor(r, this.price(r).needsBase ? this.mixBase : undefined); let o = null; if (x) { try { o = HBFrom.item(x); } catch (e) { console.warn(e); } }
+      // a staff that is also a weapon (a quarterstaff): a melee weapon with its statistics
+      if (o && x && x.staff && x.dmg1 && (["M", "R"].includes(HBFrom.codeOf(x)) || x.weaponCategory)) Object.assign(o, { kind: HBFrom.codeOf(x) === "R" ? "ranged" : "melee", dmg1: x.dmg1 || "", dmg2: x.dmg2 || "", dmgType: x.dmgType || "B", props: MagicVariants.propCodes(x).filter(p => WEAPON_PROPS.some(w => w[0] === p)), weaponCategory: x.weaponCategory || "simple", bonus: clamp(pnum(x.bonusWeapon), 0, 3), staff: true });
+      return { x, o: o || this.blankRec(r) };
+    };
     const A = conv(S.a), B = conv(S.b);
     const P = this.PHYS.includes(A.o.kind) ? A : this.PHYS.includes(B.o.kind) ? B : A; const O = P === A ? B : A;
     const o = clone(P.o);
     const hiR = this.rk(S.a) >= this.rk(S.b) ? S.a.rarity : S.b.rarity;
     const fxKey = (f) => JSON.stringify(Object.assign({}, f, { id: 0 }));
-    const fx = []; const seen = new Set();
-    for (const f of [...toArr(A.o.fx), ...toArr(B.o.fx)]) { if (f.k !== "bonus") { const k = fxKey(f); if (seen.has(k)) continue; seen.add(k); } fx.push(Object.assign({}, clone(f), { id: uid("fx") })); }
+    // the effects of the two items are theirs on the sheets (v83: the record counts as both items); the tools of the record are those added later
+    const fx = [];
+    // the tools of an item not found in the rules data (only its name): kept
+    for (const z of [A, B]) if (!z.x) for (const f of toArr(z.o.fx)) fx.push(Object.assign({}, clone(f), { id: uid("fx") }));
     if (S.base && this.PHYS.includes(P.o.kind)) {
       const bk = this.baseKey(S.base); const known = toArr(ITEM_META.bases).some(y => lc(y.name + "|" + y.source) === lc(bk));
       if (known) { const had = !!o.base; o.base = bk; if (!had) { try { HB.fillFromBase(o); } catch (e) { } } }
@@ -70837,16 +70844,26 @@ const MP = {
       id: uid("hb_"), source: "HB", name: String(name || this.defName(S)).trim() || "Mixed item", rarity: hiR,
       attune: !!(A.o.attune || B.o.attune), attuneText: [...new Set([A.o.attuneText, B.o.attuneText].filter(Boolean))].join(" / "),
       bonus: Math.max(num(A.o.bonus), num(B.o.bonus)), fx,
-      charges: Math.max(num(A.o.charges), num(B.o.charges)) || null,
+      charges: (num(A.o.charges) + num(B.o.charges)) || null,
       recharge: (num(A.o.charges) >= num(B.o.charges) ? A.o.recharge : B.o.recharge) || A.o.recharge || B.o.recharge || "",
       weight: P.o.weight != null ? P.o.weight : O.o.weight,
       value: Math.round(S.total * 100) / 100,
       dmgDice: [...toArr(A.o.dmgDice), ...toArr(B.o.dmgDice)],
-      basedOn: A.x ? `${A.x.name}|${A.x.source}` : "", mixedOf: [A.x ? A.x.name : this.dn(S.a), B.x ? B.x.name : this.dn(S.b)], updated: Date.now()
+      basedOn: A.x ? `${A.x.name}|${A.x.source}` : "", mixedOf: [A.x ? A.x.name : this.dn(S.a), B.x ? B.x.name : this.dn(S.b)],
+      mixedKeys: [A.x, B.x].filter(Boolean).map(x => `${x.name}|${x.source}`), updated: Date.now()
     });
     if (!o.dmgDice.length) delete o.dmgDice;
+    // both are armor: disadvantage on Stealth only if both give it (Serpent Scale Armor doesn't)
+    const ARM = ["light", "medium", "heavy"];
+    if (ARM.includes(A.o.kind) && ARM.includes(B.o.kind) && ARM.includes(o.kind)) o.stealth = !!A.o.stealth && !!B.o.stealth;
+    // both are weapons: their properties together; the Loading ignored if one of them ignores it
+    const W = ["melee", "ranged"];
+    if (W.includes(o.kind)) {
+      if (W.includes(A.o.kind) && W.includes(B.o.kind)) o.props = [...new Set(toArr(A.o.props).concat(toArr(B.o.props)))];
+      if ([A.x, B.x].some(x => x && typeof MixFx !== "undefined" && MixFx.ignoresLoading(x))) o.props = toArr(o.props).filter(p => p !== "LD");
+    }
     const nm = (z, r) => z.x ? z.x.name : this.dn(r);
-    o.description = [`{@b Mixed enchantments.} This item carries the enchantments of ${nm(A, S.a)} and ${nm(B, S.b)}. Suggested price ${this.gp(S.total)} (${S.c.same ? "same rarity" : "different rarities"}: ${S.c.f}${S.baseP ? ` + ${S.base.name} ${this.gp(S.baseP)}` : ""}).`,
+    o.description = [`{@b Mixed enchantments.} This item carries the enchantments of ${nm(A, S.a)} and ${nm(B, S.b)}: on the sheets it has the effects of both${num(A.o.charges) && num(B.o.charges) ? `, with their charges together (${num(A.o.charges)} + ${num(B.o.charges)})` : ""}. Suggested price ${this.gp(S.total)} (${S.c.same ? "same rarity" : "different rarities"}: ${S.c.f}${S.baseP ? ` + ${S.base.name} ${this.gp(S.baseP)}` : ""}).`,
       `{@b ${nm(A, S.a)}.} ${A.o.description || "—"}`, `{@b ${nm(B, S.b)}.} ${B.o.description || "—"}`].join("\n\n");
     return o;
   },
@@ -77914,6 +77931,288 @@ const AR14 = {
   };
   A["a14-detonate"] = async function (b) { const ch = this.ch; const st = AR14.st(ch); if (!(await AR14.turnOk(this, "action", "Detonate the cannon (an action)"))) return; AR14.mark(ch, "action"); st.cannons = toArr(st.cannons).filter((x, i) => i !== num(b.dataset.i)); Rolls.damage({ ch, label: `Explosive Cannon — force (20 ft., DEX save DC ${AR14.dc(ch)} for half)`, expr: "3d8", type: "force", _a14: true }); this.changed(); };
   A["a14-uncannon"] = function (b) { const st = AR14.st(this.ch); st.cannons = toArr(st.cannons).filter((x, i) => i !== num(b.dataset.i)); this.changed(); };
+})();
+/* ==== [grimoire: v83] ==== */
+//@file js/features/v83/mix83.js
+/* =========================================================================
+   v83 — the items with mixed enchantments (💰 Prices → ⚗): on the sheets
+   they count as BOTH the items they are made of.
+   The homebrew record keeps its own statistics (form, AC, damage, bonus,
+   the structured effects of both), and everything that reads the rules text
+   of an item reads the two texts together: the bonuses written in the text
+   (Gloves of Thievery +5 Sleight of Hand, Bracers of Archery +2 to the
+   longbow and shortbow, their proficiency), advantage and disadvantage, the
+   extra damage on a hit (Vicious Weapon +2d6), the limited uses, the
+   choices, the armor's own limit to the Dexterity bonus (Serpent Scale
+   Armor: none)… The items mixed before (which kept only the names) count
+   too.
+   Weapons that make their own ammunition (Repeating Shot) don't need any:
+   the attack is rolled without it, nothing is spent.
+   ========================================================================= */
+const MixFx = {
+  _c: new Map(),
+  rec(e) {
+    if (!e || !e.hb || typeof HBFX === "undefined" || !HBFX.hbItem) return null;
+    const h = HBFX.hbItem(e); const r = h && !h.ammo ? (h.orig || h.rec) : null;
+    return this.isMixed(r) ? r : null;
+  },
+  isMixed(r) { return !!r && (toArr(r.mixedKeys).length > 0 || toArr(r.mixedOf).length >= 2); },
+  /** the items mixed before 1.91 kept the tools of both items in the record: they become the items themselves */
+  migrate(r) {
+    if (!r || toArr(r.mixedKeys).length || toArr(r.mixedOf).length < 2) return false;
+    const P = this.parts(r); if (!P.length) return false;
+    r.mixedKeys = P.map(p => `${p.name}|${p.source}`);
+    const strip = (f) => JSON.stringify(Object.assign({}, f, { id: 0 }));
+    const own = new Set(); for (const p of P) { try { for (const f of toArr(HBFrom.item(p).fx)) own.add(strip(f)); } catch (x) { } }
+    r.fx = toArr(r.fx).filter(f => !own.has(strip(f)));
+    return true;
+  },
+  /** the statistics written as fields in the rules data of the two items, on the record's 5etools form */
+  merge(it, r, P) {
+    const code = (x) => String((x && x.type) || "").split("|")[0];
+    const W = ["M", "R"], AR = ["LA", "MA", "HA"], ic = code(it);
+    const weapon = W.includes(ic), armor = AR.includes(ic) || ic === "S";
+    const isW = (p) => W.includes(code(p)) || !!(p.weaponCategory && p.dmg1);
+    const add = (k, v) => { if (pnum(v)) it[k] = signed(pnum(it[k]) + pnum(v)); };
+    const keyOf = (v) => typeof v === "string" ? lc(v) : JSON.stringify(v);
+    for (const p of P) {
+      const pc = code(p); const ownW = weapon && isW(p), ownA = armor && (AR.includes(pc) || pc === "S");
+      // what its text puts conditions on (Bracers of Defense: no armor, no shield; a save bonus of one ability…) stays with its effects (ItemText)
+      let f = {}; try { if (typeof ItemText !== "undefined") f = ItemText.fixOf(this.fake({ id: "mx" }, p)) || {}; } catch (x) { }
+      for (const k of ["bonusAbilityCheck", "bonusSpellAttack", "bonusSpellSaveDc", "bonusSpellDamage", "bonusProficiencyBonus", "bonusSavingThrowConcentration"]) add(k, p[k]);
+      if (!(f.saveBy || f.saveDeath || f.saveVsSpells)) add("bonusSavingThrow", f.saves != null ? f.saves : p.bonusSavingThrow);
+      if (!ownA && !(f.acReq || f.acRanged)) add("bonusAc", p.bonusAc);
+      // the bonuses to weapons of a worn item: read from its text, for the weapons it names (not for the mixed weapon itself)
+      if (ownW) { add("bonusWeaponAttack", p.bonusWeaponAttack); add("bonusWeaponDamage", p.bonusWeaponDamage); }
+      for (const k of ["resist", "immune", "vulnerable", "conditionImmune"]) { const L = toArr(it[k]).concat(toArr(p[k])); if (L.length) { const seen = new Set(); it[k] = L.filter(v => { const q = keyOf(v); if (seen.has(q)) return false; seen.add(q); return true; }); } }
+      if (p.ability && typeof p.ability === "object" && !/^(manual|tome) of /i.test(p.name)) {   // a manual's or a tome's: read once (v15)
+        const a = it.ability = Object.assign({}, it.ability);
+        for (const ab of ABILS) if (num(p.ability[ab])) a[ab] = num(a[ab]) + num(p.ability[ab]);
+        if (p.ability.max) a.max = Math.max(num(a.max, 20), num(p.ability.max));
+        if (p.ability.static) { a.static = Object.assign({}, a.static); for (const [ab, v] of Object.entries(p.ability.static)) a.static[ab] = Math.max(num(a.static[ab]), num(v)); }
+        if (p.ability.choose && !a.choose) a.choose = clone(p.ability.choose);
+      }
+      if (p.modifySpeed && typeof p.modifySpeed === "object") {
+        const m = it.modifySpeed = clone(it.modifySpeed || {});
+        for (const [mode, sp] of Object.entries(p.modifySpeed)) { m[mode] = m[mode] || {}; for (const [t, v] of Object.entries(sp || {})) { if (mode === "bonus") m[mode][t] = num(m[mode][t]) + num(v); else if (mode === "static" || mode === "multiply") m[mode][t] = Math.max(num(m[mode][t]), num(v)); else m[mode][t] = v; } }
+      }
+      if (p.critThreshold != null) it.critThreshold = it.critThreshold != null ? Math.min(num(it.critThreshold), num(p.critThreshold)) : num(p.critThreshold);
+      for (const k of ["grantsProficiency", "light", "staff", "focus", "poison", "curse", "sentient"]) if (p[k] && it[k] == null) it[k] = clone(p[k]);
+      if (p.staff) it.staff = true;
+    }
+    // the spells cast with them
+    const att = P.filter(p => !(this.isBook(p) && Array.isArray(p.attachedSpells))).map(p => p.attachedSpells).filter(Boolean);   // a book's spells are written in it, not cast with it
+    if (!att.length) delete it.attachedSpells;
+    if (att.length === 1) it.attachedSpells = clone(att[0]);
+    else if (att.length > 1) {
+      const out = {}; const list = [];
+      for (const a of att) { if (Array.isArray(a)) { list.push(...a); continue; } for (const [k, v] of Object.entries(a)) { if (Array.isArray(v)) out[k] = [...new Set(toArr(out[k]).concat(v))]; else if (v && typeof v === "object") { out[k] = out[k] || {}; for (const [n, arr] of Object.entries(v)) out[k][n] = [...new Set(toArr(out[k][n]).concat(toArr(arr)))]; } } }
+      it.attachedSpells = Object.keys(out).length ? out : [...new Set(list)];
+      if (Object.keys(out).length && list.length) it.mixAtt = [...new Set(list)];   // the spells of a list (no uses) beside those with uses
+    }
+    // the charges together: what each recharges
+    const ch = P.filter(p => num(p.charges));
+    if (ch.length) { const am = ch.map(p => p.rechargeAmount ? stripTags(String(p.rechargeAmount)).replace(/\s+/g, "") : (p.recharge ? String(num(p.charges)) : "")).filter(Boolean); if (am.length) it.rechargeAmount = am.join("+"); if (!it.recharge) { const rc = ch.find(p => p.recharge); if (rc) it.recharge = rc.recharge; } }
+    // an armor: the lowest limit to the Dexterity bonus, none if one of them has none
+    if (AR.includes(ic)) {
+      const A = P.filter(p => AR.includes(code(p)));
+      if (A.some(p => "dexterityMax" in p && p.dexterityMax === null)) it.dexterityMax = null;
+      else { const n = A.filter(p => p.dexterityMax != null).map(p => num(p.dexterityMax)); if (n.length) it.dexterityMax = Math.min(...n); }
+    }
+    return it;
+  },
+  /** the 5etools items a mixed record is made of */
+  parts(r) {
+    const M = typeof ItemData !== "undefined" && ItemData.map; if (!M || !r) return [];
+    const get = (k) => k ? (M.get(lc(k)) || M.get(lc(String(k).split("|")[0])) || null) : null;
+    const keys = toArr(r.mixedKeys).length ? toArr(r.mixedKeys) : toArr(r.mixedOf).map((n, i) => i === 0 && r.basedOn && lc(String(r.basedOn).split("|")[0]) === lc(n) ? r.basedOn : n);
+    return keys.map(get).filter(x => x && !x._hb);
+  },
+  /** what the rules texts of the item read as: the record's statistics + the two items' texts and the fields that only those texts use */
+  comp(e) {
+    const r = this.rec(e); if (!r) return null;
+    const key = r.id + "|" + (r.updated || 0) + "|" + lc(r.name || "");
+    if (this._c.has(key)) return this._c.get(key);
+    const P = this.parts(r); if (!P.length) return null;
+    let d; try { d = HB.itemTo5e(r); } catch (x) { return null; }   // already with the fields of both (below)
+    d = Object.assign({}, d, { _mixed: true, _parts: P.map(p => `${p.name}|${p.source}`) }); Object.defineProperty(d, "_pobj", { value: P, enumerable: false });
+    d.entries = P.flatMap(p => toArr(p.entries));
+    for (const k of ["rechargeAmount", "recharge"]) if (d[k] == null) { const p = P.find(x => x[k] != null); if (p) d[k] = p[k]; }
+    this._c.set(key, d);
+    return d;
+  },
+  /** a magic book (a spellbook, a primer, the Crystalline Chronicle…) */
+  isBook(p) { if (!p || typeof Sbk === "undefined") return false; try { return !!Sbk.magic({ name: p.name }) || Sbk.RX.test(stripTags(JSON.stringify(p.entries || ""))); } catch (x) { return false; } },
+  bookPart(e) { const r = this.rec(e); return r ? this.parts(r).find(p => this.isBook(p)) || null : null; },
+  /** an entry of the inventory for one of the items (to ask the code written for that item) */
+  fake(e, p) { return { id: e.id, name: p.name, source: p.source, snap: Object.assign(Inv.snap(p), { entries: p.entries }), equipped: e.equipped, attuned: e.attuned, qty: e.qty }; },
+  /** the readings of each item, together (their keys made unique) */
+  joinOhx(L) {
+    const ok = L.filter(Boolean); if (!ok.length) return null;
+    const out = { v: ok[0].v, rows: [], pick: null, defs: [], notes: [], weapon: false };
+    ok.forEach((p, i) => {
+      const ren = (k) => k ? `m${i}${k}` : k;
+      for (const r of toArr(p.rows)) out.rows.push(Object.assign({}, r, { k: ren(r.k), alt: ren(r.alt) }));
+      if (!out.pick && p.pick) out.pick = p.pick; out.defs.push(...toArr(p.defs)); out.notes.push(...toArr(p.notes)); if (p.weapon) out.weapon = true;
+    });
+    return out.rows.length || out.pick || out.defs.length || out.notes.length ? out : null;
+  },
+  _sa: new Map(),
+  /** a weapon that makes its own ammunition (Repeating Shot) */
+  selfAmmo(w) {
+    if (!w || typeof ItemData === "undefined" || !ItemData.map) return false;
+    const k = (w.id || "") + "|" + lc(w.name || "") + "|" + (w.source || "") + "|" + ((this.rec(w) || {}).updated || 0);
+    if (this._sa.has(k)) return this._sa.get(k);
+    const t = ItemData.text(w); const v = /(?:it )?produces its own(?: ammunition)?|creating one piece of (?:magic|nonmagical) ammunition|automatically creating (?:one|a) piece of/i.test(t);
+    this._sa.set(k, v); return v;
+  },
+  ignoresLoading(d) { return /ignores the loading property|ignores? the \{?@?itemProperty LD/i.test(JSON.stringify(toArr(d && d.entries))); }
+};
+
+if (typeof INV_FIELDS !== "undefined" && !INV_FIELDS.includes("mixAtt")) INV_FIELDS.push("mixAtt");
+(() => {
+  if (typeof ItemData === "undefined") return;
+  /* the record's 5etools form: its own statistics and tools + the fields of the two items */
+  if (typeof HB !== "undefined" && HB.itemTo5e) {
+    const _to = HB.itemTo5e.bind(HB);
+    HB.itemTo5e = function (rec, ...a) {
+      const it = _to(rec, ...a);
+      try { if (MixFx.isMixed(rec)) { if (MixFx.migrate(rec)) { try { Store.save(); } catch (x) { } } const P = MixFx.parts(rec); if (P.length) { MixFx.merge(it, rec, P); it._mixed = true; } } } catch (x) { console.warn(x); }
+      return it;
+    };
+  }
+  /* the texts and the fields of the two items */
+  const _get = ItemData.get.bind(ItemData);
+  ItemData.get = function (e, ...a) {
+    try { if (e && e.hb && this.map) { const d = MixFx.comp(e); if (d) return d; } } catch (x) { console.warn(x); }
+    return _get(e, ...a);
+  };
+  /* the extra dice on a hit (v64) and the choices of an item (v66) read the record too */
+  const cached = (e, kind, fn) => { const r = MixFx.rec(e); const k = kind + "|" + r.id + "|" + (r.updated || 0); if (MixFx._c.has(k)) return MixFx._c.get(k); let v = null; try { v = fn(); } catch (x) { console.warn(kind, e.name, x); } MixFx._c.set(k, v); return v; };
+  // each item read by itself (what is written for a weapon stays the weapon's, for a worn item the worn item's)
+  if (typeof OHX !== "undefined" && OHX.spec) {
+    const _o = OHX.spec.bind(OHX);
+    OHX.spec = function (e, ...a) { const d = e && e.hb ? MixFx.comp(e) : null; if (!d) return _o(e, ...a); return cached(e, "ohx", () => MixFx.joinOhx(toArr(d._pobj).map(p => { try { return OHX.parse(p); } catch (x) { return null; } }))); };
+  }
+  if (typeof ICH !== "undefined" && ICH.spec) {
+    const _i = ICH.spec.bind(ICH);
+    ICH.spec = function (e, ...a) {
+      const d = e && e.hb ? MixFx.comp(e) : null; if (!d) return _i(e, ...a);
+      return cached(e, "ich", () => { const L = []; toArr(d._pobj).forEach((p, i) => { let c = null; try { c = ICH.parse(p); } catch (x) { } for (const o of toArr(c)) L.push(Object.assign({}, o, { k: `m${i}${o.k}` })); }); return L.length ? L : null; });
+    };
+  }
+  /* the effects read in each item's text, each by itself (what a worn item says doesn't become the mixed weapon's) */
+  if (typeof ItemText !== "undefined" && ItemText.spec) {
+    const _s = ItemText.spec.bind(ItemText);
+    ItemText.spec = function (e, ...a) {
+      const d = e && e.hb ? MixFx.comp(e) : null; if (!d) return _s(e, ...a);
+      return cached(e, "itx", () => {
+        const out = { fx: [], grants: [], fix: {}, weapon: null, unarmed: null, byWeapon: [], acBase: null, notes: [] };
+        const ic = String(d.type || "").split("|")[0];
+        for (const p of toArr(d._pobj)) {
+          const pe = MixFx.fake(e, p); const sp = _s(pe); const pc = String(p.type || "").split("|")[0];
+          out.fx.push(...toArr(sp.fx)); out.grants.push(...toArr(sp.grants)); out.byWeapon.push(...toArr(sp.byWeapon)); out.notes.push(...toArr(sp.notes));
+          if (sp.weapon && Inv.isWeapon(pe)) out.weapon = out.weapon ? { atk: Math.max(num(out.weapon.atk), num(sp.weapon.atk)), dmg: Math.max(num(out.weapon.dmg), num(sp.weapon.dmg)), crit: Math.min(num(out.weapon.crit, 20), num(sp.weapon.crit, 20)) } : Object.assign({}, sp.weapon);
+          if (sp.unarmed) out.unarmed = out.unarmed ? { atk: num(out.unarmed.atk) + num(sp.unarmed.atk), dmg: num(out.unarmed.dmg) + num(sp.unarmed.dmg) } : Object.assign({}, sp.unarmed);
+          if (!out.acBase && sp.acBase) out.acBase = sp.acBase;
+          const f = sp.fix || {};
+          if (f.spellAttack) out.fix.spellAttack = num(out.fix.spellAttack) + f.spellAttack;
+          if (f.spellDC) out.fix.spellDC = num(out.fix.spellDC) + f.spellDC;
+          if (f.acRanged && pc === "S" && ic === "S") out.fix.acRanged = f.acRanged;   // the shield itself (Arrow-Catching Shield)
+        }
+        if (out.weapon && out.weapon.crit === 20) delete out.weapon.crit;
+        return out;
+      }) || _s(e, ...a);
+    };
+  }
+  /* the spells of a list (no uses) of one item beside those with uses of the other */
+  {
+    const _gl0 = Granted.list.bind(Granted);
+    Granted.list = function (ch, res, ...a) {
+      const out = _gl0(ch, res, ...a);
+      try {
+        if (!ch || !Array.isArray(out)) return out;
+        for (const e of toArr(ch.inventory)) {
+          const L = e.hb && e.snap && e.snap.mixAtt; if (!toArr(L).length || !(Inv.active(e) || !e.snap.reqAttune) || (typeof Sbk !== "undefined" && Sbk.isBook(e) && MixFx.bookPart(e))) continue;
+          for (const x of toArr(L)) { if (typeof x !== "string") continue; const [n, src] = x.split("#")[0].split("|"); if (out.some(g => lc(g.name) === lc(n) && lc(g.from || "") === lc(e.name))) continue; const sp = SPELL_INDEX.map && (SPELL_INDEX.map[lc(n + "|" + (src || ""))] || SPELL_INDEX.map[lc(n + "|phb")] || SPELL_INDEX.map[lc(n + "|xphb")]); out.push(Object.assign({ name: sp ? sp.name : n, source: src ? src.toUpperCase() : "", mode: "item", uses: "", from: e.name }, sp ? { level: sp.level } : {})); }
+        }
+      } catch (x) { console.warn(x); }
+      return out;
+    };
+  }
+  /* a magic book among the items: the mixed item is that book too (its spells written in it, its cantrips…) */
+  if (typeof Sbk !== "undefined") {
+    const _m = Sbk.magic.bind(Sbk), _b = Sbk.isBook.bind(Sbk), _f = Sbk.found.bind(Sbk);
+    Sbk.magic = function (e, ...a) { const r = _m(e, ...a); if (r || !e || !e.hb) return r; const p = MixFx.bookPart(e); return p ? _m({ name: p.name }) : r; };
+    Sbk.isBook = function (e, ...a) { if (e && e.hb && MixFx.bookPart(e)) return true; return _b(e, ...a); };
+    Sbk.found = function (e, ...a) { const p = e && e.hb ? MixFx.bookPart(e) : null; if (!p) return _f(e, ...a); return _f(Object.assign(MixFx.fake(e, p), { sb: e.sb }), ...a); };
+    // the spells the other item casts stay (v28 takes away the item spells of a book)
+    const _gl = Granted.list.bind(Granted);
+    Granted.list = function (ch, res, ...a) {
+      const out = _gl(ch, res, ...a);
+      try {
+        if (!ch || !Array.isArray(out)) return out; const lvl = Chars.totalLevel(ch);
+        for (const e of toArr(ch.inventory)) {
+          if (!e.hb || !MixFx.bookPart(e)) continue; const as = e.snap && e.snap.attachedSpells; if (!as || !(Inv.active(e) || !e.snap.reqAttune)) continue;
+          const list = Array.isArray(as) ? as.filter(x => typeof x === "string").map(x => { const [n, src] = x.split("#")[0].split("|"); return { name: n, source: src ? src.toUpperCase() : "", mode: "item", uses: "" }; }) : Granted.walk([as], lvl);
+          for (const g of list) { if (out.some(x => lc(x.name) === lc(g.name) && lc(x.from || "") === lc(e.name))) continue; const sp = SPELL_INDEX.map && SPELL_INDEX.map[lc(g.name + "|" + (g.source || ""))]; out.push(Object.assign(g, { mode: "item", from: e.name }, sp ? { name: sp.name, level: sp.level } : {})); }
+        }
+      } catch (x) { console.warn(x); }
+      return out;
+    };
+  }
+  /* a manual or a tome among the items (v15 counts their scores apart, by the name): the other item's bonuses stay */
+  if (typeof Mods !== "undefined") {
+    const _ml = Mods.list.bind(Mods);
+    Mods.list = function (ch, ...a) {
+      const out = _ml(ch, ...a);
+      try {
+        for (const e of toArr(ch && ch.inventory)) {
+          if (!e.hb || !/^(manual|tome) of /i.test(e.name || "") || !MixFx.rec(e) || !Inv.active(e) || out.some(m => m.kind === "item" && m.label === e.name)) continue;
+          const m = _ml({ inventory: [Object.assign({}, e, { name: "⚗ " + e.name })] })[0]; if (m) { m.label = e.name; m.abilMax = num(((e.snap || {}).ability || {}).max, 20) || 20; out.push(m); }
+        }
+      } catch (x) { console.warn(x); }
+      return out;
+    };
+  }
+  /* the limited uses (once per dawn…): those of each item, as if it were alone (an item with charges or with spells uses those) */
+  if (typeof ItemUses !== "undefined") {
+    const _p = ItemUses.parse.bind(ItemUses);
+    ItemUses.parse = function (d, ...a) { if (d && d._mixed) return []; return _p(d, ...a); };
+    const _rl = Resources.list.bind(Resources);
+    Resources.list = function (ch, res, ...a) {
+      const out = _rl(ch, res, ...a);
+      try {
+        if (!ch || typeof usableItems !== "function") return out; const keys = new Set(out.map(r => r.key));
+        for (const e of usableItems(ch)) {
+          const d = MixFx.comp(e); if (!d) continue;
+          for (const p of toArr(d._pobj)) {
+            if (num(p.charges)) continue; const att = p.attachedSpells; if (att && typeof att === "object" && !Array.isArray(att) && Object.keys(att).some(k => ["daily", "rest", "limited", "charges", "resource"].includes(k))) continue;
+            for (const u of _p(p)) {   // (keyed by the item: a property of the same name in both counts once)
+              const key = "itemuse:" + e.id + ":" + lc(u.name).replace(/[^a-z0-9]+/g, "-");
+              if (keys.has(key) || keys.has("grant:" + lc(u.name))) continue; keys.add(key);
+              out.push({ key, label: `${e.name} — ${u.name}`, max: u.max, reset: u.reset, kind: "pips", group: "Items", item: e.id, src: `${u.max}/${u.reset === "dawn" ? "dawn" : u.reset === "short" ? "short rest" : "long rest"}` });
+            }
+          }
+        }
+        // the spells cast with each item: they recharge at dawn only if that item says so
+        const lvl = Chars.totalLevel(ch);
+        for (const r of out) {
+          if (!/^spell:/.test(r.key)) continue; const e = toArr(ch.inventory).find(x => x.hb && r.key.endsWith(":" + lc(x.name))); const d = e ? MixFx.comp(e) : null; if (!d) continue;
+          const sp = r.key.slice(6, r.key.length - lc(e.name).length - 1);
+          const p = toArr(d._pobj).find(x => { const w = x.attachedSpells; if (!w) return false; try { return (Array.isArray(w) ? w.map(n => ({ name: String(n).split("|")[0] })) : Granted.walk([w], lvl)).some(g => lc(String(g.name).split("|")[0]) === sp); } catch (y) { return false; } });
+          if (!p) continue; const dawn = /dawn/i.test(JSON.stringify(p.entries || []));
+          if (dawn) r.reset = "dawn"; else if (r.reset === "dawn") { let u = ""; try { const g = Granted.walk([p.attachedSpells], lvl).find(x => lc(String(x.name).split("|")[0]) === sp); u = g ? g.uses || "" : ""; } catch (y) { } r.reset = /short/i.test(u) ? "short" : "long"; }
+        }
+      } catch (x) { console.warn(x); }
+      return out;
+    };
+  }
+  /* a weapon that makes its own ammunition doesn't need any */
+  if (typeof Ammo !== "undefined" && Ammo.needs) {
+    const _n = Ammo.needs.bind(Ammo);
+    Ammo.needs = function (w, ...a) { const k = _n(w, ...a); try { if (k && MixFx.selfAmmo(w)) return ""; } catch (x) { } return k; };
+  }
 })();
 /* ==== [grimoire: web] ==== */
 //@file js/web/cloud-guard.js
