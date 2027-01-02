@@ -155,7 +155,7 @@ label { font-family: var(--font-ui); font-size: .88rem; }
 .settings-bar .lbl { font-family: var(--font-ui); font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
 .campaign-pick { display: flex; align-items: center; gap: 6px; }
 .campaign-pick select { max-width: 200px; font-weight: 600; }
-main { padding: 16px 18px 40px; max-width: 1680px; margin: 0 auto; }
+main { padding: 16px 18px 88px; /* the bottom: room for the 📜 / 📝 buttons of the corner */ max-width: 1680px; margin: 0 auto; }
 .view { display: none; }
 .view.on { display: block; animation: fadein .2s ease; }
 @keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -453,12 +453,12 @@ details.feat > .ent { padding: 2px 0 4px 16px; }
 .tbl tr.sel td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .tbl tr.click { cursor: pointer; } .tbl tr.click:hover td { background: var(--panel2); }
 .tbl .nm { font-family: var(--font-display); font-weight: 600; font-size: .98rem; }
-.camp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.camp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
 .camp-card { position: relative; cursor: pointer; transition: border-color .15s, transform .15s; }
 .camp-card:hover { border-color: var(--gold); transform: translateY(-1px); }
 .camp-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow); }
 .camp-card h3 { color: var(--accent); margin-bottom: 4px; }
-.camp-card .stats { display: flex; gap: 10px; font-family: var(--font-ui); font-size: .78rem; color: var(--muted); margin-top: 8px; }
+.camp-card .stats { display: flex; flex-wrap: wrap; gap: 2px 10px; font-family: var(--font-ui); font-size: .78rem; color: var(--muted); margin-top: 8px; }
 .subtabs { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .subtabs button { border: 0; background: transparent; padding: 8px 14px; cursor: pointer; font-family: var(--font-display); font-size: .9rem; color: var(--ink2); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .subtabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
@@ -495,7 +495,7 @@ details.feat > .ent { padding: 2px 0 4px 16px; }
 .pick-item .badge { min-width: 24px; justify-content: center; }
 
 .camp-card .stats span { white-space: nowrap; }
-@media (max-width: 700px) { .topbar { position: static; } .detail-panel, .split > .sticky { position: static; max-height: none; } main { padding: 12px 10px 30px; } }
+@media (max-width: 700px) { .topbar { position: static; } .detail-panel, .split > .sticky { position: static; max-height: none; } main { padding: 12px 10px 84px; } }
 .class-prev { grid-column: 1 / -1; }
 .class-prev > summary { cursor: pointer; font-family: var(--font-ui); font-size: .8rem; color: var(--accent); }
 .class-prev .future { opacity: .5; }
@@ -973,9 +973,10 @@ body.player-mode { --pv-scale: 1; overflow-x: hidden; }
 .side-h { display: flex; align-items: center; justify-content: space-between; font-family: var(--font-display); font-size: .9rem; color: var(--accent); margin-bottom: 6px; }
 .qr-row { display: flex; align-items: center; gap: 6px; padding: 3px 0; border-bottom: 1px dotted var(--line2); font-family: var(--font-ui); font-size: .82rem; flex-wrap: wrap; }
 .qr-l { flex: 1 1 110px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.qr-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 4px 8px; margin-bottom: 6px; }
+.qr-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 4px 8px; margin-bottom: 6px; }
 .qr-slot { display: flex; align-items: center; gap: 4px; font-family: var(--font-ui); font-size: .76rem; }
 .qr-slot > span:first-child { min-width: 30px; color: var(--muted); }
+.qr-slot .res-pips { flex-wrap: nowrap; gap: 2px; } .qr-slot .rp { width: 13px; height: 13px; flex: none; } /* the count stays on the line of its pips */
 .dt-tot { font-family: var(--font-display); font-size: 1.1rem; min-width: 34px; text-align: center; color: var(--accent); }
 .dt-tot.sm { font-size: .92rem; min-width: 26px; }
 
@@ -1748,6 +1749,7 @@ mark { background: color-mix(in srgb, var(--gold) 35%, transparent); color: inhe
     <button data-view="wiki">Wiki</button>
   </nav>
   <div class="settings-bar" role="toolbar" aria-label="Settings">
+    <button class="btn icon ghost" id="btnSbMore" type="button" title="Theme, dice, settings…" aria-expanded="false">⋯</button>
 <!-- Start of section with cloud saves controls -->
   <button class="btn sm" id="btnGoogleLogin" type="button">Login with Google</button>
   <span id="googleUserEmail" class="lbl" style="display:none;"></span>
@@ -1757,8 +1759,7 @@ mark { background: color-mix(in srgb, var(--gold) 35%, transparent); color: inhe
   <!-- End of section with cloud saves controls -->
     <span class="lbl">Rules</span>
     <div class="seg" id="rulesSeg"><button data-v="2014" title="Fifth Edition (2014 Player's Handbook) — default for characters without their own edition">5e (2014)</button><button data-v="2024" title="Fifth Edition revised (2024 Player's Handbook) — default for characters without their own edition">5.5e (2024)</button></div>
-    <span class="lbl">Theme</span>
-    <div class="seg" id="themeSeg"><button data-v="light" title="Light theme">☀</button><button data-v="dark" title="Dark theme">☾</button><button data-v="system" title="Follow system setting">◐</button></div>
+    <div class="theme-pick"><button class="btn icon" id="btnTheme" type="button" title="Theme" aria-haspopup="true" aria-expanded="false">◐</button><div class="theme-menu" id="themeSeg" role="menu"><button data-v="light" role="menuitem">☀ Light</button><button data-v="dark" role="menuitem">☾ Dark</button><button data-v="system" role="menuitem" title="Follow the setting of the system">◐ System</button></div></div>
     <button class="btn icon" id="btnDice" title="Dice tray (D)">🎲</button>
     <span id="dataStatus" class="data-status" title="5etools data connection"><i></i><span>5etools</span></span>
     <button class="btn icon ghost" id="btnSettings" title="Settings">⚙</button>
@@ -4128,22 +4129,6 @@ function exhaustionText(level) {
 
 /* ---------- Homebrew conversion ---------- */
 const HB = {
-  raceTo5e(hb) {
-    const entries = [];
-    if (hb.description) entries.push(...textToEntries(hb.description));
-    for (const t of toArr(hb.traits)) entries.push({ type: "entries", name: t.name || "Trait", entries: textToEntries(t.text) });
-    const r = { name: hb.name || "Unnamed", source: hb.source || "HB", _hb: true, hbId: hb.id, size: [hb.size || "M"], speed: num(hb.speed, 30), entries, _hasSpells: !!hb.spellcasting };
-    if (hb.darkvision) r.darkvision = num(hb.darkvision);
-    if (hb.abilityText) r._abilityText = hb.abilityText;
-    if (hb.creatureType) r.creatureTypes = [hb.creatureType];
-    return r;
-  },
-  subraceTo5e(hb) {
-    const entries = [];
-    if (hb.description) entries.push(...textToEntries(hb.description));
-    for (const t of toArr(hb.traits)) entries.push({ type: "entries", name: t.name || "Trait", entries: textToEntries(t.text) });
-    return { name: hb.name || "Unnamed", source: hb.source || "HB", raceName: hb.raceName, raceSource: hb.raceSource || "PHB", _hb: true, hbId: hb.id, entries, _abilityText: hb.abilityText, _hasSpells: !!hb.spellcasting };
-  },
   monsterTo5e(hb) { return Object.assign({}, hb.data, { _hb: true, hbId: hb.id, source: (hb.data && hb.data.source) || "HB" }); }
 };
 
@@ -10796,25 +10781,6 @@ const Rest = {
 
 /* ---------------- level up (adds a level to an existing or new class) ---------------- */
 const LevelUp = {
-  async open(ch) {
-    if (Chars.totalLevel(ch) >= 20) { toast("Already level 20.", "warn"); return; }
-    const models = await Catalog.classes();
-    const body = h(`<div class="col"><p class="small">Choose the class that gains a level. New features appear on the sheet automatically; open the builder afterwards for new choices (subclass, feats, spells).</p>
-      <div class="col">${ch.classes.map((c, i) => `<label class="check"><input type="radio" name="luc" value="${i}" ${i === 0 ? "checked" : ""}> <b>${esc(c.name)}</b> ${c.level} → ${c.level + 1}</label>`).join("")}
-      ${ch.kind === "sidekick" ? "" : `<label class="check"><input type="radio" name="luc" value="new"> New class (multiclass): <select id="luNew" data-no-search>${models.filter(m => !m.isSidekick && ED.visible(m, { rules: Chars.rules(ch) }) && !ch.classes.some(c => lc(c.name) === lc(m.name))).sort((a, b) => Cmp.str(a.name, b.name)).map(m => `<option value="${esc(m.uid)}">${esc(m.name)} (${esc(ED.label(m.source))})</option>`).join("")}</select></label>`}</div>
-      ${ch.hpMode === "manual" ? `<label class="check"><input type="checkbox" id="luHp" checked> Add hit points: average of the hit die + CON</label>` : `<p class="muted small">Hit points are calculated automatically (average per level). You can type rolled values in the builder.</p>`}</div>`);
-    Modal.open({ title: `⬆ Level up — ${esc(ch.name)}`, body, buttons: [{ label: "Cancel" }, { label: "Level up", kind: "primary", onClick: () => {
-      const v = (body.querySelector("input[name=luc]:checked") || {}).value;
-      let mdl = null;
-      if (v === "new") { mdl = models.find(m => m.uid === $("#luNew", body).value); if (!mdl) return false; ch.classes.push({ name: mdl.name, source: mdl.source, level: 1, subclass: null }); }
-      else { const c = ch.classes[num(v)]; c.level = Math.min(20, c.level + 1); mdl = Catalog.findClass(models, c); }
-      if (ch.hpMode === "manual" && $("#luHp", body) && $("#luHp", body).checked && mdl) { const add = Math.floor(Sidekick.hitDie(ch, mdl) / 2) + 1 + Chars.mod(ch, "con"); ch.hp.max += Math.max(1, add); ch.hp.cur += Math.max(1, add); }
-      const xpUp = XP.fit(ch);
-      ch.updated = Date.now(); Store.save();
-      toast(`${esc(ch.name)} is now level ${Chars.totalLevel(ch)}${xpUp ? ` (XP set to ${num(ch.xp).toLocaleString()})` : ""}. Check the builder for new choices.`, "ok", 5000);
-      SheetView.res = null; SheetView.load();
-    } }] });
-  }
 };
 
 //@file js/core/330-sheet_pages.js
@@ -11179,10 +11145,6 @@ SheetActs.spf = function (b) { this.sub.spellFilter = b.dataset.v; this.render()
 SheetInputs.spq = function (t) { this.sub.spellQ = t.value; clearTimeout(this._spq); this._spq = setTimeout(() => this.render(), 200); };
 SheetActs.prep = function (b, e) { e.preventDefault(); const sp = this.ch.spells.find(s => lc(s.name) === lc(b.dataset.s)); if (sp) { sp.prepared = !sp.prepared; this.res = null; this.changed(); this.load(); } };
 SheetActs["sp-rm"] = function (b, e) { e.preventDefault(); this.ch.spells = this.ch.spells.filter(s => lc(s.name) !== lc(b.dataset.s)); this.res = null; this.changed(); this.load(); };
-SheetActs["sp-add"] = function () {
-  const ch = this.ch; const elig = Chars.spellEligibility(ch, this.res);
-  Pickers.spell(elig, ch, (sp) => { if (ch.spells.some(x => lc(x.name) === lc(sp.name) && x.source === sp.source)) { toast(`${esc(sp.name)} is already on the sheet.`, "warn", 2000); return; } ch.spells.push({ name: sp.name, source: sp.source, level: sp.level }); ch.updated = Date.now(); Store.save(); toast(`Added ${esc(sp.name)}.`, "ok", 1600); this.res = null; this.load(); }, { rules: Chars.rules(ch) });
-};
 SheetActs["sp-custom"] = function () { CharEditor.customItem("spell", (x) => { this.ch.spells.push(x); this.res = null; this.changed(); this.load(); }); };
 
 /* ---------------- resources ---------------- */
@@ -11209,7 +11171,6 @@ SheetPages.resources = function (V) {
 SheetActs.pin = function (b) { const ch = this.ch; const k = b.dataset.key; ch.pinnedRes = ch.pinnedRes.includes(k) ? ch.pinnedRes.filter(x => x !== k) : ch.pinnedRes.concat([k]); this.changed(); };
 SheetActs.resadj = function (b) { Sheet.adjustUses(this.ch, "res:" + b.dataset.key, b.dataset.label); };
 SheetActs["res-reset"] = function (b) { Resources.setUsed(this.ch, b.dataset.key, 0, num(b.dataset.max)); this.changed(); };
-SheetActs["res-dawn"] = function () { const ch = this.ch; let n = 0; for (const r of Resources.list(ch, this.res)) if (r.reset === "dawn" && Resources.used(ch, r.key)) { Resources.setUsed(ch, r.key, 0, r.max); n++; } toast(`🌅 ${n} item${n === 1 ? "" : "s"} recharged.`, "ok"); this.changed(); };
 SheetActs["res-custom"] = function () {
   const body = h(`<div class="grid3"><label class="field" style="grid-column:span 3"><span>Name</span><input type="text" id="rcN" placeholder="e.g. Luck points, Arrows of slaying" autofocus></label><label class="field"><span>Maximum</span><input type="number" id="rcM" min="1" value="1"></label><label class="field" style="grid-column:span 2"><span>Recovers on</span><select id="rcR" data-no-search>${["short", "long", "dawn", "none"].map(x => `<option value="${x}" ${x === "long" ? "selected" : ""}>${Resources.RESET_LABEL[x]}</option>`).join("")}</select></label></div>`);
   Modal.open({ title: "Custom resource", body, buttons: [{ label: "Cancel" }, { label: "Add", kind: "primary", onClick: () => { const n = $("#rcN", body).value.trim(); if (!n) return false; this.ch.customRes.push({ id: uid("res_"), name: n, max: Math.max(1, num($("#rcM", body).value, 1)), reset: $("#rcR", body).value }); this.changed(); } }] });
@@ -11276,26 +11237,6 @@ SheetActs.equip = function (b) { const ch = this.ch; const it = ch.inventory.fin
 SheetActs.attune = function (b) { const ch = this.ch; const it = ch.inventory.find(x => x.id === b.dataset.id); if (!it) return; it.attuned = !it.attuned; if (it.attuned && Inv.attunedCount(ch) > Equip.attuneMax(ch).max) toast(`A creature can be attuned to at most ${Equip.attuneMax(ch).max} magic items at a time.`, "warn"); this.changed(true); };
 
 /* ---------------- inventory ---------------- */
-SheetPages.inventory = function (V) {
-  const ch = V.ch; const f = SheetView.sub.invF || "all";
-  const wt = Equip.totalWeight(ch); const enc = Equip.encumbrance(ch); const cap = enc.cap;
-  const inv = toArr(ch.inventory).filter(e => f === "all" || (f === "weapons" ? Inv.isWeapon(e) : f === "armor" ? (Inv.isArmor(e) || Inv.isShield(e)) : f === "magic" ? ItemUtil.isMagic(Object.assign({}, e.snap || {})) : f === "consumables" ? ["P", "SC", "A", "AF", "FD"].includes(Inv.code(e)) : f === "equipped" ? e.equipped : true));
-  const val = toArr(ch.inventory).reduce((t, e) => t + num(e.snap && e.snap.value) * Math.max(1, num(e.qty, 1)), 0);
-  const fb = (v, l) => `<button class="${f === v ? "on" : ""}" data-act="invf" data-v="${v}">${l}</button>`;
-  return `${secHead("Inventory", `<button class="btn sm" data-act="inv-add">＋ Add item</button><button class="btn sm ghost" data-act="inv-custom">＋ Custom</button>`)}
-    <div class="coins-bar">${COINS.map(([k, l]) => `<label class="coin-box c-${k}" title="${l}"><span>${k}</span><input type="number" min="0" data-inp="coin" data-k="${k}" value="${num(ch.coins[k])}"></label>`).join("")}<span class="muted small">≈ <b>${Math.floor(Equip.coinGp(ch.coins)).toLocaleString()}</b> gp${val ? ` · items ≈ ${ItemUtil.value(val)}` : ""}</span><button class="btn xs" data-act="coin-quick" title="Add or spend money">± money</button></div>
-    ${enc.mode !== "off" ? `<div class="carry"><div class="carry-bar"><i style="width:${Math.min(100, wt.total / Math.max(1, cap.carry) * 100)}%" class="${enc.status === "ok" ? "" : "bad"}"></i>${enc.mode === "variant" ? `<b style="left:${cap.enc / cap.carry * 100}%"></b><b style="left:${cap.heavy / cap.carry * 100}%"></b>` : ""}</div><span class="small">Carried <b>${Equip.fmtLb(wt.total)}</b>${wt.coins ? ` <span class="muted">(coins ${Equip.fmtLb(wt.coins)})</span>` : ""} / ${Equip.fmtLb(cap.carry)}${enc.note ? ` · <span class="bad">${esc(enc.note)}</span>` : ""}</span></div>` : ""}
-    <div class="row" style="margin:8px 0"><div class="seg">${fb("all", "All")}${fb("equipped", "Equipped")}${fb("weapons", "Weapons")}${fb("armor", "Armor")}${fb("magic", "Magic")}${fb("consumables", "Consumables")}</div></div>
-    ${inv.length ? `<table class="tbl inv-tbl"><thead><tr><th>Item</th><th>Qty</th><th>Weight</th><th>Status</th><th></th></tr></thead><tbody>${inv.map(e => {
-      const w = Equip.itemWeight(e); const wear = Equip.wearable(e);
-      const charges = e.charges && num(e.charges.max) ? `<div class="small">⚡ ${SheetView.pips(ch, { key: "item:" + e.id, max: num(e.charges.max), kind: num(e.charges.max) > 20 ? "pool" : "pips" })}</div>` : "";
-      return `<tr class="${e.equipped ? "eq" : ""}"><td>${e.custom ? `<b>${esc(e.name)}</b>` : `<a class="tag-link" data-item="${esc(e.name + "|" + e.source)}"><b>${esc(e.name)}</b></a>`}${num(e.bonus) ? ` <span class="badge gold">+${num(e.bonus)}</span>` : ""}<div class="muted tiny">${esc([Inv.group(e), e.snap && e.snap.rarity && e.snap.rarity !== "none" ? e.snap.rarity : ""].filter(Boolean).join(" · "))}</div>${e.notes ? `<div class="small">${esc(e.notes)}</div>` : ""}${charges}</td>
-        <td><div class="qty"><button class="btn xs" data-act="qty" data-id="${e.id}" data-d="-1">−</button><b>${num(e.qty, 1)}</b><button class="btn xs" data-act="qty" data-id="${e.id}" data-d="1">＋</button></div></td>
-        <td class="small">${w ? Equip.fmtLb(w) : "—"}</td>
-        <td>${wear ? `<button class="eq-tog ${e.equipped ? "on" : ""}" data-act="equip" data-id="${e.id}">${e.equipped ? "✓ " + esc(SLOT_BY[Equip.slotOf(e)].label) : "equip"}</button>` : `<span class="muted small">pack</span>`}${Inv.needsAttune(e) ? ` <button class="badge btnish ${e.attuned ? "gold" : ""}" data-act="attune" data-id="${e.id}">${e.attuned ? "◆ attuned" : "◇ attune"}</button>` : ""}</td>
-        <td><button class="btn xs ghost" data-act="inv-note" data-id="${e.id}" title="${e.custom ? "Edit the item (type, weight…)" : "Notes"}">✎</button><button class="btn xs danger" data-act="inv-rm" data-id="${e.id}" title="Remove">✕</button></td></tr>`;
-    }).join("")}</tbody></table>` : `<div class="empty">No items${f !== "all" ? " in this filter" : ""}.</div>`}`;
-};
 SheetActs.invf = function (b) { this.sub.invF = b.dataset.v; this.render(); };
 SheetInputs.coin = function (t) { this.ch.coins[t.dataset.k] = Math.max(0, num(t.value)); this.changed(); };
 SheetActs.qty = function (b) { const it = this.ch.inventory.find(x => x.id === b.dataset.id); if (!it) return; it.qty = Math.max(0, num(it.qty, 1) + num(b.dataset.d)); if (!it.qty) { this.ch.inventory = this.ch.inventory.filter(x => x !== it); toast(`${esc(it.name)} removed (quantity 0).`, "info", 2000); } Inv.syncEquip(this.ch); this.changed(true); };
@@ -11915,14 +11856,6 @@ Actions.features = function (ch, res, resList) {
 const Potions = {
   list(ch) { return toArr(ch.inventory).filter(e => Inv.code(e) === "P" && num(e.qty, 1) > 0); },
   heal(e) { const t = JSON.stringify((ItemData.get(e) || {}).entries || []); const m = /regain[^"]{0,40}?\{@dice ([^}|]+)\}[^"]{0,20}?hit points/i.exec(t) || /\{@dice ([^}|]+)\}[^"]{0,30}hit points/i.exec(t); return m ? m[1].replace(/\s+/g, "") : ""; }
-};
-SheetActs.potion = function (b) {
-  const ch = this.ch; const e = invById(ch, b.dataset.id); if (!e) return;
-  const r24 = Chars.rules(ch) === "2024"; const heal = Potions.heal(e);
-  const finish = () => { e.qty = num(e.qty, 1) - 1; if (e.qty <= 0) ch.inventory = ch.inventory.filter(x => x !== e); if (ch.turn.inCombat) { if (r24) ch.turn.bonus = true; else ch.turn.action = true; } this.changed(true); };
-  if (heal) Rolls.damage({ ch, label: `${e.name}`, expr: heal, heal: true, onApply: (n) => { const got = HP.heal(ch, n); toast(`${esc(ch.name)} drinks ${esc(e.name)} and regains <b>${got}</b> HP.`, "ok", 3500); SheetView.render(); } });
-  else toast(`${esc(ch.name)} drinks <b>${esc(e.name)}</b>.`, "ok", 2500);
-  finish();
 };
 
 /* ---------------- extradimensional containers ---------------- */
@@ -12638,7 +12571,6 @@ const SPELL_BUFFS = {
   "enlarge/reduce": () => ({ base: "enlarge", choose: "enlarge" }),
   "divine favor": () => ({ base: "divineFavor", selfOnly: true }),
   "magic weapon": (x) => { const b = x.slot >= 6 ? 3 : x.slot >= (x.r24 ? 3 : 4) ? 2 : 1; return { base: "magicWeapon", mods: [{ t: "attack:weapon", v: String(b) }, { t: "damage:weapon", v: String(b) }], note: `+${b} to attack and damage rolls with the weapon.` }; },
-  "hunter's mark": () => ({ base: "huntersMark", selfOnly: true }),
   "hex": () => ({ base: "hex", selfOnly: true }),
   "fly": () => ({ base: "fly" }),
   "spider climb": () => ({ base: "spiderClimb" }),
@@ -13866,6 +13798,8 @@ CharEditor.bindExtra = function (st) {
   const d = st.draft, root = st.root;
   $(".ce-tabs", root).onclick = (e) => { const b = e.target.closest("[data-cetab]"); if (!b) return; st.tab = this._lastTab = b.dataset.cetab; $$(".ce-tabs button", root).forEach(x => x.classList.toggle("on", x === b)); $$(".ce-pane", root).forEach(p => p.classList.toggle("on", p.dataset.pane === st.tab)); };
   root.querySelector(".ce-books").addEventListener("click", (e) => {
+    const f = e.target.closest("[data-bkfold]");
+    if (f) { st.booksOpen = !st.booksOpen; root.querySelector(".ce-books").classList.toggle("folded", !st.booksOpen); f.textContent = st.booksOpen ? "▴ Fold" : "✎ Change…"; return; }
     const b = e.target.closest("[data-bkq]"); if (!b) return;
     const id = b.dataset.bkq;
     if (id === "__all") d.books = null;
@@ -13900,10 +13834,11 @@ CharEditor.booksHtml = function (st, summary) {
   const known = new Set((ED.books || []).map(b => b.id));
   const quick = QUICK_BOOKS[ed].filter(id => known.has(id) || !known.size).concat([...sel].filter(id => !QUICK_BOOKS[ed].includes(id)));
   const name = (id) => ((ED.books || []).find(b => b.id === id) || {}).name || id;
-  return `<div class="ce-books card flat">
-    <div class="row nowrap"><b class="ce-books-t">📚 Books for this character</b><span class="muted small grow">Species, classes, subclasses, backgrounds, feats, spells, items and options come only from the ticked books — homebrew is always available. Nothing ticked = every book${d.campaignId && Store.campaign(d.campaignId) && Store.campaign(d.campaignId).books ? " of the group" : ""}.</span><button type="button" class="btn sm" id="ceBooks">More books…</button></div>
+  // folded into one line (the summary and ✎ Change…) until opened: the chips took half of the window
+  return `<div class="ce-books card flat ${st.booksOpen ? "" : "folded"}">
+    <div class="row nowrap"><b class="ce-books-t">📚 Books for this character</b><span class="muted small grow ce-books-why">Species, classes, subclasses, backgrounds, feats, spells, items and options come only from the ticked books — homebrew is always available. Nothing ticked = every book${d.campaignId && Store.campaign(d.campaignId) && Store.campaign(d.campaignId).books ? " of the group" : ""}.</span><button type="button" class="btn sm bk-fold" data-bkfold>${st.booksOpen ? "▴ Fold" : "✎ Change…"}</button><button type="button" class="btn sm" id="ceBooks">More books…</button></div>
     <div class="row bk-chips"><button type="button" class="chip bk ${sel.size ? "" : "on"}" data-bkq="__all">${sel.size ? "" : "✓ "}<b>All books</b></button>${quick.map(id => `<button type="button" class="chip bk ${sel.has(id) ? "on" : ""} ${ED.is2024Source(id) ? "e24" : "e14"}" data-bkq="${esc(id)}" title="${esc(name(id))}">${sel.has(id) ? "✓ " : ""}<b>${esc(ED.label(id))}</b> <span class="small">${esc(String(name(id)).replace(/\s*\(20\d\d\)$/, "").slice(0, 26))}</span></button>`).join("")}</div>
-    <div class="small muted">Now: <b>${esc(summary)}</b>${d.contentEdition ? ` · content edition: <b>${esc(ED.modeLabel(d.contentEdition))}</b>` : ""} · rules: <b>${ed === "2024" ? "5.5e (2024)" : "5e (2014)"}</b> (change it under Identity)</div></div>`;
+    <div class="small muted ce-books-now">Now: <b>${esc(summary)}</b>${d.contentEdition ? ` · content edition: <b>${esc(ED.modeLabel(d.contentEdition))}</b>` : ""} · rules: <b>${ed === "2024" ? "5.5e (2024)" : "5e (2014)"}</b> (change it under Identity)</div></div>`;
 };
 /* computed bar with the automatic HP */
 const _renderComputedBase = CharEditor.renderComputed.bind(CharEditor);
@@ -15402,7 +15337,7 @@ const SpeciesHB = {
     const ab = this.abilityArr(r); if (ab) o.ability = ab;
     o.entries = textToEntries(r.description).concat(this.bodyEntries(r, sub, ctx));
     for (const t of r.traits) { if (replaced.has(t.id) || replaced.has(lc(t.name))) continue; o.entries.push(this.traitEntry(t, ctx)); }
-    const gb = (!ctx || true) ? this.fxBlock(r.fx, ctx && ctx.cast) : null; if (gb) o.entries.push(gb);
+    const gb = this.fxBlock(r.fx, ctx && ctx.cast); if (gb) o.entries.push(gb);
     if (ctx) o._fxActive = this.activeFx(r, ctx, replaced);
     o._castMode = r.castMode; o._castFrom = r.castFrom; o._traitList = r.traits.map(t => ({ id: t.id, name: t.name, level: num(t.level, 1), options: toArr(t.options).map(x => ({ id: x.id, name: x.name })) }));
     return o;
@@ -31781,30 +31716,6 @@ const BardSub = {
     });
   },
   /** ghosts circling the dice while they tumble (or the result card, without the 3D dice) */
-  ghosts() {
-    try {
-      const n = 6, rings = [], t0 = performance.now();
-      const mk = () => { const el = h(`<div class="ghost-ring">${Array.from({ length: n }, (_, i) => `<span style="--a:${i * (360 / n)}deg;animation-delay:${i * 60}ms">👻</span>`).join("")}</div>`); document.body.appendChild(el); rings.push(el); return el; };
-      const live = () => typeof Dice3D !== "undefined" && Dice3D.cv && Dice3D.cv.classList.contains("on") && !Dice3D.finished && toArr(Dice3D.dice).length;
-      const anchor = () => {
-        const c = [...document.querySelectorAll(".roll-card")].pop(); const el = (c && ($(".rc-total", c) || c)) || document.querySelector("#spRoll");
-        if (!el) return [innerWidth / 2, innerHeight / 2]; const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2];
-      };
-      const tick = () => {
-        const t = performance.now() - t0;
-        if (t > 3200) { rings.forEach(e => e.remove()); return; }
-        let pts = null;
-        if (live()) pts = Dice3D.dice.slice(0, 4).map(d => [d.x, d.y]);
-        else if (t > 260) pts = [anchor()];
-        if (pts) {
-          while (rings.length < pts.length) mk();
-          rings.forEach((e, i) => { const p = pts[i]; e.style.display = p ? "" : "none"; if (p) { e.style.left = p[0] + "px"; e.style.top = p[1] + "px"; } });
-        }
-        requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    } catch (e) { }
-  },
   channel(ch, n) {
     const st = Bard.st(ch); st.spirits = toArr(st.spirits).concat([{ id: uid("sp_"), n, at: Date.now() }]);
     const row = BARD_SPIRITS[n - 1]; ActLog.add("action", "👻", `channels a spirit: ${row ? row[1] : n}`, ch.name);
@@ -33046,7 +32957,7 @@ const Cleric = {
 FeatOpts.select = function (x) { return `<select data-inp="featopt" data-k="${esc(x.key)}" data-no-search><option value="">— choose —</option>${x.opts.map(o => `<option value="${esc(o.name)}" ${x.pick === o.name ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select>`; };
 
 /* a placeholder for the domains (clericsub.js fills it) */
-const ClericSub = { options() { return []; }, barRows() { return []; }, extra() { return []; }, statBlock(out) { return out; }, resources() { return []; }, rest() { }, nextTurn() { }, granted() { return []; }, beforeCast() { }, castDialog() { }, fxRun(ch, o, k) { return k(o); } };
+const ClericSub = { statBlock(out) { return out; }, resources() { return []; }, rest() { }, nextTurn() { }, granted() { return []; }, beforeCast() { }, castDialog() { }, fxRun(ch, o, k) { return k(o); } };
 
 (() => {
   /* the options of a feature: the select on the sheet (stat block and Features) */
@@ -41409,10 +41320,6 @@ const Rog = {
   handOn(ch) { return toArr(ch && ch.summons).some(e => e.roHand && e.active); },
 
   /* ---------------- Sneak Attack ---------------- */
-  elig(w, mode) {
-    if (!w) return false; const props = Inv.props(w); const code = Inv.code(w); const fin = props.includes("F"), ranged = code === "R";
-    return mode === "ally" ? fin && code !== "R" : fin || ranged;
-  },
   csKeys(ch, res) {
     const X = this.x(ch, res); if (X.L < 5 || !X.F.has("cunning strike")) return [];
     return Object.keys(RO_CS).filter(k => { const c = RO_CS[k]; if (X.L < c.lvl) return false; if (c.need && !X.F.has(c.need)) return false; if (k === "terrify" && X.sub !== "scion of the three") return false; if (k === "stealth" && X.sub !== "thief") return false; return true; });
@@ -46099,7 +46006,7 @@ const V0 = (S) => { try { return S.vm(); } catch (e) { return { slotInfo: { slot
   Discard.add = function (ch, e, ...a) { const out = _add(ch, e, ...a); try { if (out && Sbk.isBook(e)) ch.spells = toArr(ch.spells).filter(s => s.sbIn !== e.id); } catch (x) { console.warn(x); } return out; };
   /* render: a wizard gets a spellbook once */
   const _render = SheetView.render.bind(SheetView);
-  SheetView.render = function (...a) { try { if (this.ch && this.res && Sbk.ensure(this.ch)) this.res = this.res; } catch (e) { console.warn(e); } return _render(...a); };
+  SheetView.render = function (...a) { try { if (this.ch && this.res) Sbk.ensure(this.ch); } catch (e) { console.warn(e); } return _render(...a); };
 })();
 //@file js/features/v28/vers28.js
 /* =========================================================================
@@ -46516,47 +46423,6 @@ const Poly28 = {
    ========================================================================= */
 (() => {
   const D = "#140a05";
-  Gen27.dragonSvg = function (kind) {
-    const P = this.DRAGON_PAL[kind] || this.DRAGON_PAL.red; const id = "dl" + (kind || "x") + Math.random().toString(36).slice(2, 6);
-    const lipY = (x) => -14 + (100 - x) * 0.195, jawY = (x) => 2 + (x - 18) * 0.324;
-    const head = "M-56,-30 L-26,-46 L12,-50 L36,-44 L70,-34 L88,-34 L104,-24 L100,-14 L70,-10 L40,-6 L18,2 L8,22 L-2,44 L-8,66 L-12,88 L-92,88 L-88,48 L-78,10 Z";
-    const jaw = "M18,2 L40,10 L70,20 L92,26 L98,32 L94,36 L62,42 L32,45 L8,42 L2,30 Z";
-    const mouth = "M100,-14 L70,-10 L40,-6 L18,2 L40,10 L70,20 L92,26 Z";
-    const upT = [[94, 7], [86, 4], [78, 5], [68, 8], [58, 5], [48, 4], [38, 4], [30, 3]].map(([x, l]) => { const y = lipY(x); return `M${x - 3.4},${(y - .5).toFixed(1)} L${x},${(y + l + 2).toFixed(1)} L${x + 3.4},${(y + .5).toFixed(1)} Z`; }).join(" ");
-    const loT = [[88, 6], [80, 4], [70, 7], [60, 4], [50, 4], [40, 3]].map(([x, l]) => { const y = jawY(x); return `M${x - 3.4},${(y + 1).toFixed(1)} L${x},${(y - l - 2).toFixed(1)} L${x + 3.4},${(y + .5).toFixed(1)} Z`; }).join(" ");
-    const spines = "M-62,-22 L-100,-26 L-74,-6 Z M-72,2 L-110,6 L-80,22 Z M-80,28 L-114,38 L-84,46 Z M-86,52 L-114,66 L-88,70 Z M-90,72 L-110,86 L-90,88 Z";
-    const chin = "M62,42 L56,58 L48,43 Z M36,45 L26,60 L22,44 Z M12,42 L-2,54 L2,36 Z";
-    const shade = "M-56,-30 L-26,-46 L-30,-30 L-40,-6 L-50,24 L-58,60 L-62,88 L-92,88 L-88,48 L-78,10 Z M100,-14 L70,-10 L40,-6 L18,2 L22,-10 L44,-16 L72,-20 L98,-20 Z M10,20 L-2,44 L-8,66 L-12,88 L-30,88 L-26,60 L-16,34 Z";
-    const light = "M12,-50 L36,-44 L70,-34 L88,-34 L104,-24 L84,-27 L66,-30 L40,-37 L16,-43 Z M-26,-46 L12,-50 L-2,-42 L-22,-36 Z M40,10 L70,20 L92,26 L72,24 L44,15 Z";
-    const fin = "M2,-16 L-30,-30 L-14,-10 L-46,-4 L-16,6 L-38,20 L-2,14 Z";
-    const plates = "M-10,48 C-24,52 -40,52 -54,48 M-14,64 C-28,68 -44,68 -58,64 M-16,80 C-30,84 -46,84 -60,80 M22,-24 L30,-16 M48,-28 L54,-20";
-    const brow = "M-2,-38 L22,-48 L50,-46 L66,-36 L44,-33 L18,-30 Z";
-    const eye = "M14,-27 L32,-33 L54,-30 L45,-20 L24,-19 Z";
-    return `<svg viewBox="-116 -104 232 204" aria-hidden="true" class="sd2 sd3 sd2-${esc(kind || "red")}"><defs>
-      <radialGradient id="${id}e" cx=".6" cy=".5" r=".65"><stop offset="0" stop-color="#ffffff"/><stop offset=".28" stop-color="${P[3]}"/><stop offset="1" stop-color="${P[1]}"/></radialGradient>
-      <linearGradient id="${id}h" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${P[1]}"/><stop offset=".5" stop-color="${P[0]}"/><stop offset="1" stop-color="#fffbe8"/></linearGradient></defs>
-      <g class="sd2-all sd3-all" stroke-linejoin="round" stroke-linecap="round">
-      <path class="sd3-horn" d="M-4,-48 C-30,-70 -70,-90 -112,-98 C-84,-76 -60,-54 -40,-34 Z" fill="url(#${id}h)" stroke="${D}" stroke-width="4"/>
-      <path d="M-30,-60 L-38,-46 M-56,-76 L-62,-62 M-84,-88 L-86,-76" stroke="${D}" stroke-width="2.4" fill="none"/>
-      <path class="sd3-horn" d="M-32,-30 C-58,-46 -86,-56 -114,-58 C-88,-42 -68,-24 -54,-10 Z" fill="url(#${id}h)" stroke="${D}" stroke-width="4"/>
-      <path d="M-62,-42 L-64,-30 M-88,-52 L-88,-42" stroke="${D}" stroke-width="2.2" fill="none"/>
-      <path class="sd3-spk" d="${spines}" fill="${P[1]}" stroke="${D}" stroke-width="3.4"/>
-      <path class="sd3-mouth" d="${mouth}" fill="#2a0404" stroke="${D}" stroke-width="3"/>
-      <path class="sd3-tongue" d="M26,4 C44,8 60,12 74,14 L90,12 L82,17 L92,20 L74,19 C58,17 42,12 26,8 Z" fill="#c8323a" stroke="${D}" stroke-width="1.6"/>
-      <g class="sd2-jaw sd3-jaw"><path d="${chin}" fill="${P[1]}" stroke="${D}" stroke-width="3"/><path d="${jaw}" fill="${P[1]}" stroke="${D}" stroke-width="4"/><path d="M8,42 L32,45 L62,42 L94,36 L66,34 L36,36 L10,32 Z" fill="${P[2]}" opacity=".85"/><path d="M40,10 L70,20 L92,26 L72,24 L44,15 Z" fill="${P[0]}" opacity=".9"/><path class="sd3-tooth" d="${loT}" fill="#fffbe8" stroke="${D}" stroke-width="1.3"/></g>
-      <path class="sd2-h sd3-h" d="${head}" fill="${P[1]}" stroke="${D}" stroke-width="4.4"/>
-      <path d="${shade}" fill="${P[2]}" opacity=".85"/>
-      <path d="${light}" fill="${P[0]}" opacity=".95"/>
-      <path class="sd3-tooth" d="${upT}" fill="#fffbe8" stroke="${D}" stroke-width="1.3"/>
-      <path class="sd3-fin" d="${fin}" fill="${P[0]}" stroke="${D}" stroke-width="3"/>
-      <path d="${plates}" stroke="${D}" stroke-width="2.4" fill="none" opacity=".75"/>
-      <path class="sd3-ridge" d="M66,-35 L70,-48 L78,-34 M84,-34 L90,-45 L96,-29" fill="${P[0]}" stroke="${D}" stroke-width="2.4"/>
-      <ellipse cx="36" cy="-26" rx="16" ry="8" fill="${P[3]}" opacity=".35" class="sd3-glow"/><path class="sd2-eye sd3-eye" d="${eye}" fill="url(#${id}e)" stroke="${D}" stroke-width="2.4"/>
-      <path class="sd2-pup" d="M38,-31.5 L40.6,-26 L38,-20.5 L35.4,-26 Z" fill="${D}"/>
-      <path class="sd2-brow sd3-brow" d="${brow}" fill="${P[2]}" stroke="${D}" stroke-width="3"/>
-      <path class="sd2-nos" d="M90,-26 L99,-27 L95,-20 Z" fill="${D}"/>
-      </g><g class="sd2-breath"><circle cx="104" cy="6" r="6"/><circle cx="113" cy="1" r="4"/><circle cx="111" cy="12" r="3"/></g></svg>`;
-  };
 })();
 //@style js/features/v28/style.css
 document.head.insertAdjacentHTML("beforeend", `<style>
@@ -47198,7 +47064,7 @@ const WzSub = {
   /** the ward takes the damage (after Resistances and Vulnerabilities) */
   adjust(ch, amount, type) {
     const P = SheetView.ch === ch ? SheetView.profs : null; let n = Math.max(0, Math.floor(num(amount)));
-    if (type && P) { const has = (m) => [...m.keys()].some(k => lc(k).includes(lc(type))); if (has(P.immune)) n = 0; else if (has(P.resist) && has(P.vulnerable)) n = n; else if (has(P.resist)) n = Math.floor(n / 2); else if (has(P.vulnerable)) n *= 2; }
+    if (type && P) { const has = (m) => [...m.keys()].some(k => lc(k).includes(lc(type))); if (has(P.immune)) n = 0; else if (has(P.resist) && has(P.vulnerable)) { /* they cancel out */ } else if (has(P.resist)) n = Math.floor(n / 2); else if (has(P.vulnerable)) n *= 2; }
     return n;
   },
   projected(S) {
@@ -52721,7 +52587,6 @@ const JR35 = {
 SheetActs["jr35-open"] = function (b) { JR35.open(JR35.owner(this.ch), b && b.dataset.go || ""); };
 SheetActs["jr35-new"] = async function () { const o = JR35.owner(this.ch); const y = await JR35.edit(o, null, { kind: "session" }); if (y) toast(`📖 <b>${esc(y.title || "Session")}</b> is in the journal.`, "ok", 2500); };
 // the old buttons write in the journal too
-SheetActs["jr-add"] = SheetActs["jr35-new"];
 SheetActs["jr-edit"] = function (b) { const o = JR35.owner(this.ch); const x = JR35.list(o).find(y => y.id === b.dataset.id); if (x) JR35.edit(o, x); };
 if (typeof Journal !== "undefined") Journal.edit = function (ch, x) { const o = JR35.owner(ch); return x ? JR35.edit(o, JR35.list(o).find(y => y.id === x.id) || x) : JR35.edit(o, null, { kind: "session" }); };
 
@@ -76451,7 +76316,7 @@ const RG14 = {
   SheetActs["r14-react-atk"] = async function () { if (!(await RG14.turnOk(this, "reaction", "Giant Killer (a Reaction)"))) return; const id = await Ftr.pickWeapon(this, Inv.weapons(this.ch).filter(w => w.equipped), "⚔ Giant Killer — the weapon", true); if (id) Ftr.attackWith(this, id, "reaction"); };
   SheetActs["r14-dodge"] = async function () { const ch = this.ch; if (!(await RG14.turnOk(this, "reaction", "Uncanny Dodge (a Reaction)"))) return; RG14.mark(ch, "reaction"); toast("🛡 Uncanny Dodge: the attack's damage is halved.", "ok", 2500); this.changed(); };
   SheetActs["r14-mad"] = function () { RG14.fx(this.ch, "r14mad", { name: "Multiattack Defense", icon: "🛡", mods: [{ t: "ac", v: "4" }], dur: { unit: "round", n: 1, left: 1 }, note: "+4 AC against the later attacks of the creature that hit you this turn." }); this.changed(true); };
-  SheetActs["r14-companion"] = function () { try { Summons.create(this.ch); } catch (e) { console.warn(e); } };
+  SheetActs["r14-companion"] = function () { try { SumUI.create(this.ch); } catch (e) { console.warn(e); } };
   SheetActs["r14-shadowy"] = async function () { const ch = this.ch; if (!(await RG14.turnOk(this, "reaction", "Shadowy Dodge (a Reaction)"))) return; RG14.mark(ch, "reaction"); toast("🌑 Shadowy Dodge: the attack roll has disadvantage.", "ok", 2500); this.changed(); };
   SheetActs["r14-planar"] = async function () { const ch = this.ch; if (!(await RG14.turnOk(this, "bonus", "Planar Warrior (a Bonus Action)"))) return; RG14.mark(ch, "bonus"); RG14.st(ch).planar = true; toast("🌀 Planar Warrior: your next hit against the creature this turn deals force damage, with the extra die on its card.", "ok", 3500); this.changed(); };
   SheetActs["r14-ethereal"] = async function () { const ch = this.ch; if (!(await RG14.turnOk(this, "bonus", "Ethereal Step (a Bonus Action)"))) return; if (!(await RG14.use(this, "ftx:ethereal step", "Ethereal Step"))) return; RG14.mark(ch, "bonus"); toast("👻 Ethereal Step: you are on the Ethereal Plane until the end of this turn (Etherealness).", "ok", 3000); this.changed(); };
@@ -77323,7 +77188,7 @@ const WA14 = {
     WA14.fx(ch, "w14curse", { name: "Hexblade's Curse", icon: "☠", mods: [{ t: "critRange", v: "19" }], dur: { unit: "minute", n: 1, left: 10 }, note: `Against the cursed target: +${WA14.pb(ch)} damage (the card), a critical hit on 19–20.` }); this.changed(true);
   };
   SheetInputs["w14-hexw"] = function (t) { WA14.st(this.ch).hexW = t.value || undefined; this.changed(true); };
-  A["w14-specter"] = async function () { const ch = this.ch; if (!(await WA14.use(this, "w14:specter", "Accursed Specter"))) return; msg(`👻 Accursed Specter: a specter under your control until your next long rest — ${Math.floor(WA14.L(ch) / 2)} temporary hit points, +${Math.max(0, WA14.cha(ch))} to its attack rolls.`, "ok", 5000); try { Summons.create(ch); } catch (e) { } this.changed(); };
+  A["w14-specter"] = async function () { const ch = this.ch; if (!(await WA14.use(this, "w14:specter", "Accursed Specter"))) return; msg(`👻 Accursed Specter: a specter under your control until your next long rest — ${Math.floor(WA14.L(ch) / 2)} temporary hit points, +${Math.max(0, WA14.cha(ch))} to its attack rolls.`, "ok", 5000); try { SumUI.create(ch); } catch (e) { } this.changed(); };
   A["w14-armorhex"] = async function () { const ch = this.ch; if (!(await WA14.turnOk(this, "reaction", "Armor of Hexes (a Reaction)"))) return; WA14.mark(ch, "reaction"); const r = Roller.roll("1d6"); const n = r ? num(r.total) : 1; ActLog.add("combat", "🛡", `Armor of Hexes: ${n}`, ch.name); msg(n >= 4 ? `🛡 Armor of Hexes: ${n} — the attack misses!` : `🛡 Armor of Hexes: ${n} — no effect.`, n >= 4 ? "ok" : "info", 3500); this.changed(); };
   A["w14-tentacle"] = async function () {
     const ch = this.ch; const L = WA14.L(ch); const on = WA14.fxOn(ch, "w14tent");
@@ -77897,8 +77762,8 @@ const AR14 = {
   SheetInputs["a14-model"] = function (t) { AR14.st(this.ch).model = t.value; this.res = null; if (this.load) this.load(); else this.changed(true); };
   A["a14-storeuse"] = async function () { const st = AR14.st(this.ch); if (!st.store) return; if (!(await AR14.use(this, "a14:store", "Spell-Storing Item"))) return; AR14.castFree(this, st.store, "Spell-Storing Item"); this.changed(); };
   A["a14-soul"] = async function () { const ch = this.ch; if (!(await AR14.turnOk(this, "reaction", "Soul of Artifice (a Reaction)"))) return; const st = AR14.st(ch); const ks = Object.keys(st.inf); const k = ks.length > 1 ? await Modal.choose("⚙ <b>Soul of Artifice</b>: the infusion that ends.", ks.map(x => ({ value: x, label: nameCap(x) })), { title: "⚙ Soul of Artifice" }) : ks[0]; if (ks.length && !k) return; if (k) delete st.inf[k]; AR14.mark(ch, "reaction"); if (num(ch.hp.cur) < 1) HP.heal(ch, 1 - num(ch.hp.cur)); msg(`⚙ Soul of Artifice: you drop to 1 hit point instead${k ? ` (${nameCap(k)} ends)` : ""}.`); this.changed(true); };
-  A["a14-homunculus"] = function () { try { ArtSub.summon(this.ch, /homunculus/i); } catch (e) { try { Summons.create(this.ch); } catch (x) { } } };
-  A["a14-defender"] = function () { try { ArtSub.summon(this.ch, /steel defender/i); } catch (e) { try { Summons.create(this.ch); } catch (x) { } } };
+  A["a14-homunculus"] = function () { try { ArtSub.summon(this.ch, /homunculus/i); } catch (e) { try { SumUI.create(this.ch); } catch (x) { } } };
+  A["a14-defender"] = function () { try { ArtSub.summon(this.ch, /steel defender/i); } catch (e) { try { SumUI.create(this.ch); } catch (x) { } } };
   A["a14-drink"] = async function (b) {
     const ch = this.ch; const st = AR14.st(ch); const i = num(b.dataset.i); const x = st.elix[i]; if (!x) return; const L = AR14.L(ch); const int = AR14.int(ch);
     if (!(await AR14.turnOk(this, "action", "Drink an elixir (an action)"))) return; AR14.mark(ch, "action"); st.elix.splice(i, 1);
@@ -78214,6 +78079,113 @@ if (typeof INV_FIELDS !== "undefined" && !INV_FIELDS.includes("mixAtt")) INV_FIE
     Ammo.needs = function (w, ...a) { const k = _n(w, ...a); try { if (k && MixFx.selfAmmo(w)) return ""; } catch (x) { } return k; };
   }
 })();
+/* ==== [grimoire: v84] ==== */
+//@file js/features/v84/ui93.js
+/* =========================================================================
+   v84 (1.93.0) — the interface, cleaner:
+   - the theme is one button (☀ / ☾ / ◐) with its three choices in a menu;
+   - on a narrow window (phone) the sections of the top bar are one row that
+     scrolls sideways, and the theme, the dice, the data, the clock and ⚙
+     fold into ⋯ (the campaign and the cloud buttons stay in sight);
+   - the tracker keeps its main buttons in sight (＋ Player Character,
+     ＋ Monster, 📋 Monster lists, 🧭 Encounters) and the others in 🧰 Tools.
+   The builder's books and the sheet's head on a phone: 430-editor.js and the
+   style of this folder.
+   ========================================================================= */
+const UI93 = {
+  THEME_ICON: { light: "☀", dark: "☾", system: "◐" },
+  /** a menu that opens under its button: one at a time, closed by a click elsewhere or Escape */
+  menus: [],
+  menu(wrapSel, btnSel, menuSel) {
+    const wrap = document.querySelector(wrapSel), btn = document.querySelector(btnSel), menu = document.querySelector(menuSel);
+    if (!wrap || !btn || !menu || wrap.dataset.ui93) return;
+    wrap.dataset.ui93 = "1";
+    const set = (on) => { wrap.classList.toggle("open", on); btn.setAttribute("aria-expanded", on ? "true" : "false"); if (on) this.menus.filter(m => m !== wrap).forEach(m => { m.classList.remove("open"); const b = m.querySelector("[aria-expanded]"); if (b) b.setAttribute("aria-expanded", "false"); }); };
+    btn.addEventListener("click", (e) => { e.stopPropagation(); set(!wrap.classList.contains("open")); });
+    // a choice closes the menu (after its own handler)
+    menu.addEventListener("click", (e) => { if (e.target.closest("button")) setTimeout(() => set(false), 0); });
+    this.menus.push(wrap);
+  },
+  closeAll() { for (const m of this.menus) { m.classList.remove("open"); const b = m.querySelector("[aria-expanded]"); if (b) b.setAttribute("aria-expanded", "false"); } },
+  themeIcon() { const b = document.getElementById("btnTheme"); if (!b) return; const t = (Store.settings && Store.settings.theme) || "system"; b.textContent = this.THEME_ICON[t] || "◐"; b.title = `Theme: ${t === "system" ? "as the system" : t}`; },
+  /** the section of the nav in sight (narrow windows: the nav scrolls) */
+  navInSight() { const b = document.querySelector("#nav button.on"); const nav = document.getElementById("nav"); if (!b || !nav || nav.scrollWidth <= nav.clientWidth + 2) return; const l = b.offsetLeft - nav.offsetLeft, r = l + b.offsetWidth; if (l < nav.scrollLeft || r > nav.scrollLeft + nav.clientWidth) nav.scrollTo({ left: Math.max(0, l - 24), behavior: "smooth" }); },
+  init() {
+    this.menu(".theme-pick", "#btnTheme", "#themeSeg");
+    this.menu("#tbTools", "#btnTools", "#tbMenu");
+    const more = document.getElementById("btnSbMore"), bar = document.querySelector(".settings-bar");
+    if (more && bar && !more.dataset.ui93) { more.dataset.ui93 = "1"; more.addEventListener("click", (e) => { e.stopPropagation(); const on = !bar.classList.contains("sb-open"); bar.classList.toggle("sb-open", on); more.setAttribute("aria-expanded", on ? "true" : "false"); more.textContent = on ? "✕" : "⋯"; }); }
+    document.addEventListener("click", (e) => { if (!e.target.closest(".theme-pick, #tbTools")) this.closeAll(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") this.closeAll(); });
+    this.themeIcon();
+  }
+};
+(() => {
+  if (typeof App === "undefined") return;
+  const _at = App.applyTheme;
+  if (typeof _at === "function") App.applyTheme = function (...a) { const out = _at.apply(this, a); try { UI93.themeIcon(); } catch (e) { } return out; };
+  const _show = App.show;
+  if (typeof _show === "function") App.show = function (...a) { const out = _show.apply(this, a); try { UI93.closeAll(); requestAnimationFrame(() => UI93.navInSight()); } catch (e) { } return out; };
+  const _init = App.init;
+  if (typeof _init === "function") App.init = function (...a) { const out = _init.apply(this, a); try { UI93.init(); } catch (e) { console.warn(e); } return out; };
+})();
+//@style js/features/v84/style.css
+document.head.insertAdjacentHTML("beforeend", `<style>
+/* v84 (1.93.0) — the interface */
+/* the menus under a button: the theme, 🧰 Tools of the tracker */
+.theme-pick, .tb-tools { position: relative; display: inline-flex; }
+.theme-menu, .tb-menu { display: none; position: absolute; top: calc(100% + 6px); z-index: 120; flex-direction: column; gap: 2px; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
+.theme-menu { right: 0; min-width: 150px; }
+.tb-menu { left: 0; min-width: 240px; }
+.theme-pick.open .theme-menu, .tb-tools.open .tb-menu { display: flex; }
+.theme-menu button, .tb-menu > .btn { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; text-align: left; white-space: nowrap; border: 0; background: transparent; box-shadow: none; padding: 7px 10px; border-radius: 7px; font-family: var(--font-ui); font-size: .88rem; color: var(--ink); cursor: pointer; }
+.theme-menu button:hover, .tb-menu > .btn:hover, .theme-menu button:focus-visible, .tb-menu > .btn:focus-visible { background: var(--panel2); }
+.theme-menu button.on { color: var(--accent); font-weight: 600; }
+.theme-menu button.on::after { content: "✓"; margin-left: auto; }
+.tb-menu > .btn.hidden { display: none; }
+.tb-menu > .btn.on { color: var(--accent); font-weight: 600; }
+#btnTheme { min-width: 34px; justify-content: center; font-size: 1rem; }
+#btnTools .caret { font-size: .7em; opacity: .7; margin-left: 2px; }
+.tb-tools.open #btnTools { background: var(--panel3); }
+/* a session is running: a dot on 🧰 Tools */
+.tb-tools:has(#btnSession.on) #btnTools::after { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok, #3c9a3c); margin-left: 6px; }
+
+/* ⋯ of narrow windows */
+#btnSbMore { display: none; }
+@media (max-width: 700px) {
+  .topbar { gap: 6px 10px; padding: 6px 10px; }
+  .brand { font-size: 1rem; gap: 8px; }
+  .brand small { display: none; }
+  .brand svg { width: 24px; height: 24px; }
+  .nav { order: 3; flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin: 0 -10px; padding: 0 10px 2px; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav button { flex: none; white-space: nowrap; padding: 6px 10px; }
+  .settings-bar { gap: 6px; }
+  #btnSbMore { display: inline-flex; order: 99; }
+  .settings-bar:not(.sb-open) > :not(#btnSbMore):not(.campaign-pick):not([id^="btnGoogle"]):not([id^="btnCloud"]):not(#googleUserEmail) { display: none !important; }
+  .settings-bar.sb-open { flex: 1 1 100%; justify-content: flex-end; }
+  .campaign-pick .lbl { display: none; }
+  .campaign-pick select { max-width: 150px; }
+  .tb-menu { min-width: min(240px, calc(100vw - 40px)); }
+}
+
+/* the sheet's head on a phone: a smaller picture, the badges across the whole width */
+@media (max-width: 640px) {
+  .sv-hero-in { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "pic name stats" "pic sub stats" "badges badges badges" "hp hp hp"; column-gap: 10px; row-gap: 4px; align-items: center; }
+  .sv-id { display: contents; }
+  .sv-portrait { grid-area: pic; width: 54px; height: 54px; align-self: start; }
+  .sv-name { grid-area: name; font-size: 1.2rem; align-self: end; }
+  .sv-sub { grid-area: sub; font-size: .85rem; align-self: start; }
+  .sv-badges { grid-area: badges; margin-top: 2px; }
+  .sv-stats { grid-area: stats; align-self: center; }
+  .sv-hp { grid-area: hp; }
+}
+
+/* the builder: the books folded into one line */
+.ce-books .bk-fold { margin-left: auto; }
+.ce-books.folded .bk-chips, .ce-books.folded .ce-books-why { display: none; }
+.ce-books.folded .ce-books-now { margin-top: 2px; }
+</style>`);
 /* ==== [grimoire: web] ==== */
 //@file js/web/cloud-guard.js
 /* =========================================================================
